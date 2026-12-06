@@ -1,0 +1,4 @@
+Changelog v1.0.0 (2026-12-06):
+- Initial Standalone Release:
+  - Extracted Kanso's 6 Torrent providers (Nyaa, AnimeTosho, nekoBT, Torrentio, Bitsearch, PirateBay) and 5 Embed providers (HiAnime, AniKoto, AnimePahe, GoGoAnime, WatchNixtoons2) into standalone service.scraper.kanso (lib/kanso).
+  - Implemented full CocoScrapers/Umbrella external provider contract (sources(), pack_sources(), modules.cfscrape) plus native Kanso API, bare-Python CLI, and opt-in local HTTP JSON API (disabled by default for zero idle footprint on Kodi 22 Piers).

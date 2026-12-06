@@ -1,0 +1,15 @@
+name: Release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+
+jobs:
+  release:
+    uses: Kanso-Project/.github/.github/workflows/reusable-kodi-release.yml@main
+    with:
+      addon_id: service.scraper.kanso
+      display_name: Kanso Scrapers
+    secrets:
+      KANSO_REPO_TOKEN: ${{ secrets.KANSO_REPO_TOKEN }}

@@ -1,0 +1,11 @@
+name: CI
+on:
+  push:
+    branches: [main, omega, piers]
+  pull_request:
+    branches: [main, omega, piers]
+jobs:
+  ci:
+    uses: Kanso-Project/.github/.github/workflows/reusable-kodi-test.yml@main
+    with:
+      addon_id: service.scraper.kanso

@@ -1,0 +1,288 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<settings version="1">
+    <section id="service.scraper.kanso">
+        <category id="torrents" label="32001" help="32002">
+            <group id="1" label="32003">
+                <setting id="provider.nyaa" type="boolean" label="32010" help="32011">
+                    <level>1</level>
+                    <default>true</default>
+                    <control type="toggle"/>
+                </setting>
+                <setting id="provider.nyaaalt" type="boolean" label="32012" help="32013" parent="provider.nyaa">
+                    <level>2</level>
+                    <default>false</default>
+                    <control type="toggle"/>
+                    <dependencies>
+                        <dependency type="visible" setting="provider.nyaa">true</dependency>
+                    </dependencies>
+                </setting>
+                <setting id="provider.animetosho" type="boolean" label="32014" help="32015">
+                    <level>1</level>
+                    <default>true</default>
+                    <control type="toggle"/>
+                </setting>
+                <setting id="provider.animetoshoalt" type="boolean" label="32016" help="32017" parent="provider.animetosho">
+                    <level>2</level>
+                    <default>false</default>
+                    <control type="toggle"/>
+                    <dependencies>
+                        <dependency type="visible" setting="provider.animetosho">true</dependency>
+                    </dependencies>
+                </setting>
+                <setting id="animetosho.paging" type="integer" label="32018" help="32019" parent="provider.animetosho">
+                    <level>2</level>
+                    <default>1</default>
+                    <constraints>
+                        <minimum>1</minimum>
+                        <step>1</step>
+                        <maximum>15</maximum>
+                    </constraints>
+                    <control type="slider" format="integer">
+                        <popup>false</popup>
+                    </control>
+                    <dependencies>
+                        <dependency type="visible" setting="provider.animetosho">true</dependency>
+                    </dependencies>
+                </setting>
+                <setting id="provider.nekobt" type="boolean" label="32020" help="32021">
+                    <level>1</level>
+                    <default>false</default>
+                    <control type="toggle"/>
+                </setting>
+                <setting id="provider.torrentio" type="boolean" label="32022" help="32023">
+                    <level>1</level>
+                    <default>true</default>
+                    <control type="toggle"/>
+                </setting>
+                <setting id="torrentio.config" type="list[string]" label="32024" help="32025" parent="provider.torrentio">
+                    <level>2</level>
+                    <default>yts,eztv,rarbg,1337x,thepiratebay,kickasstorrents,torrentgalaxy,magnetdl,horriblesubs,nyaasi,tokyotosho,anidex,rutor,rutracker,comando,bludv,torrent9,mejortorrent,wolfmax4k,cinecalidad</default>
+                    <constraints>
+                        <options sort="ascending">
+                            <option>yts</option>
+                            <option>eztv</option>
+                            <option>rarbg</option>
+                            <option>1337x</option>
+                            <option>thepiratebay</option>
+                            <option>kickasstorrents</option>
+                            <option>torrentgalaxy</option>
+                            <option>magnetdl</option>
+                            <option>horriblesubs</option>
+                            <option>nyaasi</option>
+                            <option>tokyotosho</option>
+                            <option>anidex</option>
+                            <option>rutor</option>
+                            <option>rutracker</option>
+                            <option>comando</option>
+                            <option>bludv</option>
+                            <option>torrent9</option>
+                            <option>mejortorrent</option>
+                            <option>wolfmax4k</option>
+                            <option>cinecalidad</option>
+                        </options>
+                        <allowempty>true</allowempty>
+                        <delimiter>,</delimiter>
+                    </constraints>
+                    <control type="list" format="string">
+                        <heading>32024</heading>
+                        <multiselect>true</multiselect>
+                        <hidevalue>true</hidevalue>
+                    </control>
+                    <dependencies>
+                        <dependency type="visible" setting="provider.torrentio">true</dependency>
+                    </dependencies>
+                </setting>
+                <setting id="provider.bitsearch" type="boolean" label="32026" help="32027">
+                    <level>1</level>
+                    <default>true</default>
+                    <control type="toggle"/>
+                </setting>
+                <setting id="provider.piratebay" type="boolean" label="32028" help="32029">
+                    <level>1</level>
+                    <default>true</default>
+                    <control type="toggle"/>
+                </setting>
+            </group>
+            <group id="2" label="32004">
+                <setting id="torrents.enable_all" type="action" label="32070" help="32071">
+                    <level>1</level>
+                    <data>RunPlugin(plugin://service.scraper.kanso/?action=toggleAllTorrent&amp;setting=true)</data>
+                    <control type="button" format="action"/>
+                </setting>
+                <setting id="torrents.disable_all" type="action" label="32072" help="32073">
+                    <level>1</level>
+                    <data>RunPlugin(plugin://service.scraper.kanso/?action=toggleAllTorrent&amp;setting=false)</data>
+                    <control type="button" format="action"/>
+                </setting>
+            </group>
+        </category>
+        <category id="embeds" label="32030" help="32031">
+            <group id="1" label="32032">
+                <setting id="embed.config" type="list[string]" label="32034" help="32035">
+                    <level>2</level>
+                    <default>ayame,doodstream,filelions,filemoon,hd-1,hd-2,hd-3,iga,kwik,megacloud,megaf,moonf,mp4upload,mp4u,mycloud,noads,noadsalt,ryu,swish,streamtape,streamwish,t-cloud,vidcdn,vidhide,vidplay,vidsrc,vidstream,volt,yourupload,zto</default>
+                    <constraints>
+                        <options sort="ascending">
+                            <option>ayame</option>
+                            <option>doodstream</option>
+                            <option>filelions</option>
+                            <option>filemoon</option>
+                            <option>hd-1</option>
+                            <option>hd-2</option>
+                            <option>hd-3</option>
+                            <option>iga</option>
+                            <option>kwik</option>
+                            <option>megacloud</option>
+                            <option>megaf</option>
+                            <option>moonf</option>
+                            <option>mp4upload</option>
+                            <option>mp4u</option>
+                            <option>mycloud</option>
+                            <option>noads</option>
+                            <option>noadsalt</option>
+                            <option>ryu</option>
+                            <option>swish</option>
+                            <option>streamtape</option>
+                            <option>streamwish</option>
+                            <option>t-cloud</option>
+                            <option>vidcdn</option>
+                            <option>vidhide</option>
+                            <option>vidplay</option>
+                            <option>vidsrc</option>
+                            <option>vidstream</option>
+                            <option>volt</option>
+                            <option>yourupload</option>
+                            <option>zto</option>
+                        </options>
+                        <allowempty>true</allowempty>
+                        <delimiter>,</delimiter>
+                    </constraints>
+                    <control type="list" format="string">
+                        <heading>32034</heading>
+                        <multiselect>true</multiselect>
+                        <hidevalue>true</hidevalue>
+                    </control>
+                </setting>
+                <setting id="provider.anikoto" type="boolean" label="32036" help="32037">
+                    <level>1</level>
+                    <default>true</default>
+                    <control type="toggle"/>
+                </setting>
+                <setting id="provider.animepahe" type="boolean" label="32038" help="32039">
+                    <level>1</level>
+                    <default>true</default>
+                    <control type="toggle"/>
+                </setting>
+                <setting id="provider.animepahealt" type="boolean" label="32040" help="32041" parent="provider.animepahe">
+                    <level>2</level>
+                    <default>false</default>
+                    <control type="toggle"/>
+                    <dependencies>
+                        <dependency type="visible" setting="provider.animepahe">true</dependency>
+                    </dependencies>
+                </setting>
+                <setting id="provider.gogo" type="boolean" label="32042" help="32043">
+                    <level>1</level>
+                    <default>true</default>
+                    <control type="toggle"/>
+                </setting>
+                <setting id="provider.gogoalt" type="boolean" label="32044" help="32045" parent="provider.gogo">
+                    <level>2</level>
+                    <default>false</default>
+                    <control type="toggle"/>
+                    <dependencies>
+                        <dependency type="visible" setting="provider.gogo">true</dependency>
+                    </dependencies>
+                </setting>
+                <setting id="provider.hianime" type="boolean" label="32046" help="32047">
+                    <level>1</level>
+                    <default>true</default>
+                    <control type="toggle"/>
+                </setting>
+                <setting id="provider.watchnixtoons2" type="boolean" label="32048" help="32049">
+                    <level>1</level>
+                    <default>true</default>
+                    <control type="toggle"/>
+                </setting>
+                <setting id="embed.umbrella_direct_passthrough" type="boolean" label="32050" help="32051">
+                    <level>2</level>
+                    <default>false</default>
+                    <control type="toggle"/>
+                </setting>
+            </group>
+            <group id="2" label="32033">
+                <setting id="embeds.enable_all" type="action" label="32074" help="32075">
+                    <level>1</level>
+                    <data>RunPlugin(plugin://service.scraper.kanso/?action=toggleAllEmbeds&amp;setting=true)</data>
+                    <control type="button" format="action"/>
+                </setting>
+                <setting id="embeds.disable_all" type="action" label="32076" help="32077">
+                    <level>1</level>
+                    <data>RunPlugin(plugin://service.scraper.kanso/?action=toggleAllEmbeds&amp;setting=false)</data>
+                    <control type="button" format="action"/>
+                </setting>
+            </group>
+        </category>
+        <category id="external" label="32060" help="32061">
+            <group id="1" label="32062">
+                <setting id="http.enabled" type="boolean" label="32063" help="32064">
+                    <level>1</level>
+                    <default>false</default>
+                    <control type="toggle"/>
+                </setting>
+                <setting id="http.host" type="string" label="32065" help="32066" parent="http.enabled">
+                    <level>2</level>
+                    <default>127.0.0.1</default>
+                    <control type="edit" format="string">
+                        <heading>32065</heading>
+                    </control>
+                    <dependencies>
+                        <dependency type="visible" setting="http.enabled">true</dependency>
+                    </dependencies>
+                </setting>
+                <setting id="http.port" type="integer" label="32067" help="32068" parent="http.enabled">
+                    <level>2</level>
+                    <default>5124</default>
+                    <constraints>
+                        <minimum>1024</minimum>
+                        <step>1</step>
+                        <maximum>65535</maximum>
+                    </constraints>
+                    <control type="edit" format="integer">
+                        <heading>32067</heading>
+                    </control>
+                    <dependencies>
+                        <dependency type="visible" setting="http.enabled">true</dependency>
+                    </dependencies>
+                </setting>
+                <setting id="debug.enabled" type="boolean" label="32069" help="32080">
+                    <level>2</level>
+                    <default>false</default>
+                    <control type="toggle"/>
+                </setting>
+            </group>
+            <group id="2" label="32078">
+                <setting id="scraper.defaults" type="action" label="32081" help="32082">
+                    <level>1</level>
+                    <data>RunPlugin(plugin://service.scraper.kanso/?action=Defaults)</data>
+                    <control type="button" format="action"/>
+                </setting>
+                <setting id="scraper.clear_cache" type="action" label="32083" help="32084">
+                    <level>1</level>
+                    <data>RunPlugin(plugin://service.scraper.kanso/?action=clearCache)</data>
+                    <control type="button" format="action"/>
+                </setting>
+                <setting id="scraper.health_check" type="action" label="32085" help="32086">
+                    <level>1</level>
+                    <data>RunPlugin(plugin://service.scraper.kanso/?action=healthCheck)</data>
+                    <control type="button" format="action"/>
+                </setting>
+                <setting id="scraper.migrated_from_plugin_v1" type="boolean" label="32087" help="">
+                    <level>4</level>
+                    <default>false</default>
+                    <control type="toggle"/>
+                </setting>
+            </group>
+        </category>
+    </section>
+</settings>

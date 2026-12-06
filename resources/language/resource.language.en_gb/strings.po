@@ -1,0 +1,307 @@
+# Kodi Media Center language file
+# Addon Name: Kanso Scrapers
+# Addon id: service.scraper.kanso
+# Addon Provider: Kanso Project
+msgid ""
+msgstr ""
+"Project-Id-Version: service.scraper.kanso\n"
+"Language: en_GB\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+msgctxt "#32001"
+msgid "Torrent Providers"
+msgstr ""
+
+msgctxt "#32002"
+msgid "Configure Kanso anime torrent providers used by Kanso and CocoScrapers-compatible add-ons."
+msgstr ""
+
+msgctxt "#32003"
+msgid "Torrent Scrapers"
+msgstr ""
+
+msgctxt "#32004"
+msgid "Bulk Torrent Actions"
+msgstr ""
+
+msgctxt "#32010"
+msgid "Nyaa"
+msgstr ""
+
+msgctxt "#32011"
+msgid "Enable Nyaa.si anime torrent scraper."
+msgstr ""
+
+msgctxt "#32012"
+msgid "Nyaa Alt Proxy (translate.goog)"
+msgstr ""
+
+msgctxt "#32013"
+msgid "Prefer the translate.goog proxy mirror when Nyaa.si is blocked by your ISP."
+msgstr ""
+
+msgctxt "#32014"
+msgid "AnimeTosho"
+msgstr ""
+
+msgctxt "#32015"
+msgid "Enable AnimeTosho torrent scraper."
+msgstr ""
+
+msgctxt "#32016"
+msgid "AnimeTosho Alt Proxy (translate.goog)"
+msgstr ""
+
+msgctxt "#32017"
+msgid "Prefer the translate.goog proxy mirror for AnimeTosho."
+msgstr ""
+
+msgctxt "#32018"
+msgid "AnimeTosho Paging"
+msgstr ""
+
+msgctxt "#32019"
+msgid "Maximum result pages fetched per AnimeTosho search query."
+msgstr ""
+
+msgctxt "#32020"
+msgid "nekoBT"
+msgstr ""
+
+msgctxt "#32021"
+msgid "Enable nekoBT anime torrent API scraper."
+msgstr ""
+
+msgctxt "#32022"
+msgid "Torrentio"
+msgstr ""
+
+msgctxt "#32023"
+msgid "Enable Torrentio Stremio addon torrent scraper."
+msgstr ""
+
+msgctxt "#32024"
+msgid "Torrentio Providers"
+msgstr ""
+
+msgctxt "#32025"
+msgid "Select upstream indexers queried by Torrentio."
+msgstr ""
+
+msgctxt "#32026"
+msgid "Bitsearch"
+msgstr ""
+
+msgctxt "#32027"
+msgid "Enable Bitsearch torrent scraper."
+msgstr ""
+
+msgctxt "#32028"
+msgid "PirateBay"
+msgstr ""
+
+msgctxt "#32029"
+msgid "Enable PirateBay (apibay) torrent scraper."
+msgstr ""
+
+msgctxt "#32030"
+msgid "Embed Providers"
+msgstr ""
+
+msgctxt "#32031"
+msgid "Configure Kanso web embed scrapers used by Kanso and external callers."
+msgstr ""
+
+msgctxt "#32032"
+msgid "Embed Scrapers"
+msgstr ""
+
+msgctxt "#32033"
+msgid "Bulk Embed Actions"
+msgstr ""
+
+msgctxt "#32034"
+msgid "Enabled Embed Servers"
+msgstr ""
+
+msgctxt "#32035"
+msgid "Select which upstream video embed servers are allowed during embed resolution."
+msgstr ""
+
+msgctxt "#32036"
+msgid "AniKoto"
+msgstr ""
+
+msgctxt "#32037"
+msgid "Enable AniKoto / MegaPlay embed scraper."
+msgstr ""
+
+msgctxt "#32038"
+msgid "AnimePahe"
+msgstr ""
+
+msgctxt "#32039"
+msgid "Enable AnimePahe embed scraper."
+msgstr ""
+
+msgctxt "#32040"
+msgid "AnimePahe Alt Domain"
+msgstr ""
+
+msgctxt "#32041"
+msgid "Use alternate AnimePahe mirror domain."
+msgstr ""
+
+msgctxt "#32042"
+msgid "GoGoAnime"
+msgstr ""
+
+msgctxt "#32043"
+msgid "Enable GoGoAnime embed scraper."
+msgstr ""
+
+msgctxt "#32044"
+msgid "GoGoAnime Alt Domain"
+msgstr ""
+
+msgctxt "#32045"
+msgid "Use alternate GoGoAnime mirror domain."
+msgstr ""
+
+msgctxt "#32046"
+msgid "HiAnime"
+msgstr ""
+
+msgctxt "#32047"
+msgid "Enable HiAnime embed scraper (uses service.kanso.megacloud)."
+msgstr ""
+
+msgctxt "#32048"
+msgid "WatchNixtoons2"
+msgstr ""
+
+msgctxt "#32049"
+msgid "Enable WatchNixtoons2 (WCO) embed scraper."
+msgstr ""
+
+msgctxt "#32050"
+msgid "Expose Embeds to Umbrella (Direct Passthrough)"
+msgstr ""
+
+msgctxt "#32051"
+msgid "Opt-in: include resolved embed streams in default CocoScrapers sources() output tagged for direct passthrough in Umbrella (Default: Disabled)."
+msgstr ""
+
+msgctxt "#32060"
+msgid "External API & Tools"
+msgstr ""
+
+msgctxt "#32061"
+msgid "Configure the optional local HTTP JSON API and maintenance actions."
+msgstr ""
+
+msgctxt "#32062"
+msgid "Local HTTP JSON API"
+msgstr ""
+
+msgctxt "#32063"
+msgid "Enable Local HTTP Scraper API"
+msgstr ""
+
+msgctxt "#32064"
+msgid "Run an optional local HTTP JSON server for external programs and scripts (Default: Disabled for zero idle footprint)."
+msgstr ""
+
+msgctxt "#32065"
+msgid "HTTP Bind Host"
+msgstr ""
+
+msgctxt "#32066"
+msgid "Network interface to bind the local HTTP scraper API (use 127.0.0.1 for local-only)."
+msgstr ""
+
+msgctxt "#32067"
+msgid "HTTP Listen Port"
+msgstr ""
+
+msgctxt "#32068"
+msgid "TCP port for the local HTTP scraper API (default: 5124)."
+msgstr ""
+
+msgctxt "#32069"
+msgid "Debug Logging"
+msgstr ""
+
+msgctxt "#32070"
+msgid "Enable All Torrent Providers"
+msgstr ""
+
+msgctxt "#32071"
+msgid "Enable all 6 Kanso torrent scrapers."
+msgstr ""
+
+msgctxt "#32072"
+msgid "Disable All Torrent Providers"
+msgstr ""
+
+msgctxt "#32073"
+msgid "Disable all Kanso torrent scrapers."
+msgstr ""
+
+msgctxt "#32074"
+msgid "Enable All Embed Providers"
+msgstr ""
+
+msgctxt "#32075"
+msgid "Enable all 5 Kanso embed scrapers."
+msgstr ""
+
+msgctxt "#32076"
+msgid "Disable All Embed Providers"
+msgstr ""
+
+msgctxt "#32077"
+msgid "Disable all Kanso embed scrapers."
+msgstr ""
+
+msgctxt "#32078"
+msgid "Maintenance & Diagnostics"
+msgstr ""
+
+msgctxt "#32080"
+msgid "Emit verbose scraper diagnostics to kodi.log."
+msgstr ""
+
+msgctxt "#32081"
+msgid "Reset Providers to Defaults"
+msgstr ""
+
+msgctxt "#32082"
+msgid "Restore all Kanso scraper provider toggles to their recommended defaults."
+msgstr ""
+
+msgctxt "#32083"
+msgid "Clear Scraper Caches & Mirror Failures"
+msgstr ""
+
+msgctxt "#32084"
+msgid "Reset domain circuit breakers, MegaPlay negative cache, and MALSync cooldowns."
+msgstr ""
+
+msgctxt "#32085"
+msgid "Run Scraper Health Check"
+msgstr ""
+
+msgctxt "#32086"
+msgid "Show active provider status and circuit breaker state."
+msgstr ""
+
+msgctxt "#32087"
+msgid "Migrated From Plugin v1"
+msgstr ""
+
+msgctxt "#32088"
+msgid "Internal one-time settings migration flag."
+msgstr ""
