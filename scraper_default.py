@@ -18,9 +18,44 @@ from kanso import sources_kanso  # noqa: E402
 from kanso.modules import control  # noqa: E402
 
 
-def dispatch(query_string=''):
+def _render_program_menu(handle, base_url='plugin://service.scraper.kanso/'):
+    """Render a clean Kodi Program Add-on menu so opening plugin://service.scraper.kanso/ never triggers GetDirectory errors."""
+    import xbmcgui
+    import xbmcplugin
+
+    addon_dir = os.path.dirname(os.path.abspath(__file__))
+    icon_path = os.path.join(addon_dir, 'icon.png')
+    fanart_path = os.path.join(addon_dir, 'fanart.png')
+    art = {}
+    if os.path.exists(icon_path):
+        art['icon'] = icon_path
+        art['thumb'] = icon_path
+    if os.path.exists(fanart_path):
+        art['fanart'] = fanart_path
+
+    menu_items = (
+        ('Open Scraper Settings', 'action=openSettings'),
+        ('Provider Health Check', 'action=healthCheck'),
+        ('Enable All Torrent Providers', 'action=toggleAllTorrent&setting=true'),
+        ('Reset Providers to Defaults', 'action=Defaults'),
+        ('Clear Scraper Caches & Mirror Failures', 'action=clearCache'),
+    )
+    prefix = str(base_url or 'plugin://service.scraper.kanso/')
+    for label, qs in menu_items:
+        li = xbmcgui.ListItem(label=label)
+        if art:
+            li.setArt(art)
+        xbmcplugin.addDirectoryItem(handle, f'{prefix}?{qs}', li, isFolder=False)
+    xbmcplugin.endOfDirectory(handle, succeeded=True, cacheToDisc=False)
+    return 'programMenu'
+
+
+def dispatch(query_string='', handle=-1, base_url='plugin://service.scraper.kanso/'):
     params = dict(urllib.parse.parse_qsl(str(query_string or '').lstrip('?')))
     action = params.get('action')
+
+    if not action and isinstance(handle, int) and handle >= 0:
+        return _render_program_menu(handle, base_url=base_url)
 
     if not action or action == 'openSettings':
         control.open_settings(control.ADDON_ID)
@@ -64,5 +99,10 @@ def dispatch(query_string=''):
 
 
 if __name__ == '__main__':
+    base = sys.argv[0] if len(sys.argv) > 0 and sys.argv[0] else 'plugin://service.scraper.kanso/'
+    try:
+        plugin_handle = int(sys.argv[1]) if len(sys.argv) > 1 else -1
+    except (ValueError, TypeError):
+        plugin_handle = -1
     qs = sys.argv[2] if len(sys.argv) > 2 else ''
-    dispatch(qs)
+    dispatch(qs, handle=plugin_handle, base_url=base)

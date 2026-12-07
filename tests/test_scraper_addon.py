@@ -738,6 +738,33 @@ class TestUmbrellaNonAnimeFilteringPacksAndAnimeSafety(unittest.TestCase):
             mid = nekobt.Sources()._resolve_media_id(['Frieren'], cache_key='t_non_digit', tvdb_id='movie')
         self.assertEqual(mid, 99)
 
+    def test_scraper_default_program_menu_ends_directory_cleanly(self):
+        import types
+        import scraper_default
+
+        added = []
+        ended = []
+
+        class _FakeListItem:
+            def __init__(self, label=''):
+                self.label = label
+                self.art = {}
+
+            def setArt(self, art):
+                self.art = dict(art)
+
+        fake_gui = types.SimpleNamespace(ListItem=_FakeListItem)
+        fake_plugin = types.SimpleNamespace(
+            addDirectoryItem=lambda h, url, li, isFolder=False: added.append((h, url, li.label, isFolder)),
+            endOfDirectory=lambda h, succeeded=True, cacheToDisc=False: ended.append((h, succeeded, cacheToDisc)),
+        )
+        with patch.dict(sys.modules, {'xbmcgui': fake_gui, 'xbmcplugin': fake_plugin}):
+            res = scraper_default.dispatch('', handle=42, base_url='plugin://service.scraper.kanso/')
+        self.assertEqual(res, 'programMenu')
+        self.assertEqual(len(added), 5)
+        self.assertTrue(all(not item[3] for item in added))
+        self.assertEqual(ended, [(42, True, False)])
+
 
 if __name__ == '__main__':
     unittest.main()
