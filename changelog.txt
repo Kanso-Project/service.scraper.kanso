@@ -1,4 +1,4 @@
-Changelog v1.0.0.2 (2026-12-06):
+Changelog v1.0.0.piers.2 (2026-12-06):
 - Reordered addon.xml extensions (xbmc.service first, xbmc.python.pluginsource second, xbmc.python.module third) so Kanso Scrapers appears under Services and Program add-ons in Kodi's repository browser while keeping full CocoScrapers/Umbrella xbmc.python.module discovery.
 
 Changelog v1.0.0 (2026-12-06):
