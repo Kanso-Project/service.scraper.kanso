@@ -1,5 +1,5 @@
 ========================
-[B]KANSO SCRAPERS v1.2.0[/B]
+[B]KANSO SCRAPERS v1.2.0.piers.1[/B]
 SeaDex & TsukiHime Providers
 ========================
 
