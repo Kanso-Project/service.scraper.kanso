@@ -2,4 +2,4 @@
 import os
 
 sourcePath = os.path.dirname(__file__)
-__all__ = ['nyaa', 'animetosho', 'nekobt', 'torrentio', 'bitsearch', 'piratebay']
+__all__ = ['seadex', 'nyaa', 'animetosho', 'nekobt', 'tsukihime', 'torrentio', 'bitsearch', 'piratebay']

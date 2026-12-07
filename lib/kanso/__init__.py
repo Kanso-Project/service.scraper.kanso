@@ -25,7 +25,7 @@ import sys
 from kanso import sources_kanso
 from kanso.modules import control, domains, extractors, id_bridge
 
-__version__ = '1.1.0'
+__version__ = '1.2.0'
 sourceFolder = 'sources_kanso'
 
 

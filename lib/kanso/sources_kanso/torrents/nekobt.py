@@ -35,9 +35,9 @@ class Sources(TorrentScraperBase):
                 continue
             payload = resp.json(default={})
             results = (payload.get('data') or {}).get('results') or []
-            if tvdb_id:
+            if tvdb_id and str(tvdb_id).isdigit():
                 for media in results:
-                    if str(media.get('tvdbId') or '') == str(tvdb_id):
+                    if str(media.get('tvdbId') or '') == str(int(tvdb_id)):
                         mid = media.get('id')
                         if cache_key and mid:
                             _MEDIA_ID_CACHE[str(cache_key)] = (time.monotonic() + _MEDIA_ID_TTL_SECS, mid)
