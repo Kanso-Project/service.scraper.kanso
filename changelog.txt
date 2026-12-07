@@ -1,4 +1,5 @@
 Changelog v1.2.0 (2026-12-07):
+- Fixed GetDirectory - Error getting plugin://service.scraper.kanso/ when launching Kanso Scrapers from Kodi Program Add-ons by rendering a clean 5-item Program menu with xbmcplugin.endOfDirectory().
 - Added SeaDex (seadex.moe) curated best-release torrent provider (AniList ID native, pure-stdlib, anime-only, pack-capable, SEADEX/BEST badges).
 - Added TsukiHime (api.tsukihime.org) ID-indexed torrent provider (MAL/AniList/AniDB ID native, pure-stdlib, anime-only, pack-capable).
 - Hardened nekoBT TVDB ID parsing to guard against non-digit values ('movie', 'OVA', 'special').
