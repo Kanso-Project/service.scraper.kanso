@@ -124,9 +124,9 @@ class TestUmbrellaAndCocoScrapersContract(unittest.TestCase):
         cf_mod = importlib.import_module(f'{pkg_name}.modules.cfscrape')
         self.assertTrue(callable(cf_mod.create_scraper))
 
-        # Default sources() returns enabled torrents only (5 enabled by default; nekobt default false)
+        # Default sources() returns enabled torrents only (7 enabled by default; nekobt default false)
         default_provs = dict(fs_sources())
-        self.assertEqual(set(default_provs.keys()), {'nyaa', 'animetosho', 'torrentio', 'bitsearch', 'piratebay'})
+        self.assertEqual(set(default_provs.keys()), {'seadex', 'nyaa', 'animetosho', 'tsukihime', 'torrentio', 'bitsearch', 'piratebay'})
         for name, cls in default_provs.items():
             self.assertTrue(hasattr(cls, 'priority'))
             self.assertTrue(hasattr(cls, 'pack_capable'))
@@ -137,12 +137,12 @@ class TestUmbrellaAndCocoScrapersContract(unittest.TestCase):
 
         # ret_all=True includes nekobt too
         all_torrents = dict(fs_sources(ret_all=True))
-        self.assertEqual(len(all_torrents), 6)
+        self.assertEqual(len(all_torrents), 8)
         self.assertIn('nekobt', all_torrents)
 
-        # pack_sources() returns all 6 pack-capable torrent providers (including torrentio)
+        # pack_sources() returns all 8 pack-capable torrent providers (including seadex, tsukihime, torrentio)
         packs = mod.pack_sources()
-        self.assertEqual(set(packs), {'nyaa', 'animetosho', 'nekobt', 'torrentio', 'bitsearch', 'piratebay'})
+        self.assertEqual(set(packs), {'seadex', 'nyaa', 'animetosho', 'nekobt', 'tsukihime', 'torrentio', 'bitsearch', 'piratebay'})
 
         # Opt-in embed.umbrella_direct_passthrough includes enabled embeds in default sources()
         control.set_setting_overrides({'embed.umbrella_direct_passthrough': True})
@@ -351,7 +351,7 @@ class TestCLIHttpServerAndKodiEntrypoints(unittest.TestCase):
             rc = cli_mod.main(['providers'])
         self.assertEqual(rc, 0)
         parsed = json.loads(buf.getvalue())
-        self.assertEqual(len(parsed['torrents']), 6)
+        self.assertEqual(len(parsed['torrents']), 8)
         self.assertEqual(len(parsed['embeds']), 5)
 
         buf2 = io.StringIO()
@@ -384,7 +384,7 @@ class TestCLIHttpServerAndKodiEntrypoints(unittest.TestCase):
 
             with urllib.request.urlopen(f'http://127.0.0.1:{port}/providers', timeout=5) as r:
                 provs = json.loads(r.read().decode('utf-8'))
-            self.assertEqual(len(provs['torrents']), 6)
+            self.assertEqual(len(provs['torrents']), 8)
             self.assertEqual(len(provs['embeds']), 5)
         finally:
             srv.stop()
@@ -426,9 +426,9 @@ class TestUmbrellaNonAnimeFilteringPacksAndAnimeSafety(unittest.TestCase):
         sys.modules['bs4'] = None
         try:
             provs = dict(kanso.sources(specified_folders=['torrents'], ret_all=True))
-            self.assertEqual(set(provs.keys()), {'nyaa', 'animetosho', 'nekobt', 'torrentio', 'bitsearch', 'piratebay'})
+            self.assertEqual(set(provs.keys()), {'seadex', 'nyaa', 'animetosho', 'nekobt', 'tsukihime', 'torrentio', 'bitsearch', 'piratebay'})
             packs = kanso.pack_sources()
-            self.assertEqual(set(packs), {'nyaa', 'animetosho', 'nekobt', 'torrentio', 'bitsearch', 'piratebay'})
+            self.assertEqual(set(packs), {'seadex', 'nyaa', 'animetosho', 'nekobt', 'tsukihime', 'torrentio', 'bitsearch', 'piratebay'})
         finally:
             sys.modules.pop('bs4', None)
             sys.modules.update(saved)
@@ -680,6 +680,63 @@ class TestUmbrellaNonAnimeFilteringPacksAndAnimeSafety(unittest.TestCase):
         self.assertEqual(source_utils.get_quality('Movie.2026.1080p.BluRay'), '1080p')
         self.assertEqual(source_utils.get_quality('Movie.2026.720p.HDTV'), '720p')
         self.assertEqual(source_utils.get_quality('Movie.2026.UnknownRelease'), 'SD')
+
+    def test_seadex_tsukihime_and_nekobt_non_digit_tvdb_guard(self):
+        from kanso.sources_kanso.torrents import nekobt, seadex, tsukihime
+
+        # 1. SeaDex parses hex + base32 hashes, skips redacted private hashes, prioritizes isBest
+        h1 = 'a' * 40
+        seadex_payload = json.dumps({
+            'items': [{
+                'expand': {
+                    'trs': [
+                        {'infoHash': '<redacted>', 'releaseGroup': 'Private', 'isBest': True, 'files': []},
+                        {
+                            'infoHash': h1,
+                            'releaseGroup': 'EMBER',
+                            'isBest': True,
+                            'dualAudio': True,
+                            'files': [
+                                {'name': 'Frieren - 01 [1080p].mkv', 'length': 1_500_000_000},
+                                {'name': 'Frieren - 02 [1080p].mkv', 'length': 1_500_000_000},
+                            ],
+                        },
+                    ]
+                }
+            }]
+        })
+        with patch.object(http, 'get', return_value=http.Response(200, text=seadex_payload)):
+            sd_res = seadex.Sources().scrape({'anilist_id': 154587, 'episode': 1, 'media_type': 'tv'})
+        self.assertEqual(len(sd_res), 1)
+        self.assertEqual(sd_res[0]['hash'], h1)
+        self.assertIn('SEADEX', sd_res[0]['info'])
+        self.assertIn('BEST', sd_res[0]['info'])
+        self.assertIn('[Dual Audio]', sd_res[0]['release_title'])
+        self.assertIn('[Batch]', sd_res[0]['release_title'])
+
+        # 2. TsukiHime looks up anime by MAL ID and merges episode + batch torrents
+        h2 = 'b' * 40
+        h3 = 'c' * 40
+        def fake_th_get(url, params=None, timeout=12.0):
+            if '/v1/animes/mal/52991' in url:
+                return http.Response(200, text=json.dumps({'id': 77, 'is_movie': 0}))
+            if '/episodes/1' in url:
+                return http.Response(200, text=json.dumps({'total': 1, 'results': [
+                    {'btih': h2, 'name': '[SubsPlease] Frieren - 01 (1080p)', 'totalsize': 1_400_000_000, 'source_date': 1700000000}
+                ]}))
+            return http.Response(200, text=json.dumps({'results': [
+                {'btih': h3, 'name': '[Judas] Frieren S01 Batch (1080p)', 'totalsize': 14_000_000_000, 'episode_no': None, 'filecount': 28, 'source_date': 1700000100}
+            ]}))
+
+        with patch.object(http, 'get', side_effect=fake_th_get):
+            th_res = tsukihime.Sources().scrape({'mal_id': 52991, 'episode': 1, 'media_type': 'tv'})
+        self.assertEqual({x['hash'] for x in th_res}, {h2, h3})
+
+        # 3. nekoBT handles non-digit tvdb_id ('movie'/'OVA') without ValueError
+        nb_payload = json.dumps({'data': {'results': [{'id': 99, 'title': 'Frieren', 'tvdbId': 424536, 'synonyms': []}]}})
+        with patch.object(http, 'get', return_value=http.Response(200, text=nb_payload)):
+            mid = nekobt.Sources()._resolve_media_id(['Frieren'], cache_key='t_non_digit', tvdb_id='movie')
+        self.assertEqual(mid, 99)
 
 
 if __name__ == '__main__':

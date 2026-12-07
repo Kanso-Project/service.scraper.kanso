@@ -1,4 +1,14 @@
 ========================
+[B]KANSO SCRAPERS v1.2.0[/B]
+SeaDex & TsukiHime Providers
+========================
+
+v1.2.0 Highlights:
+  * New SeaDex (seadex.moe) curated best-release provider
+  * New TsukiHime (api.tsukihime.org) ID-indexed torrent provider
+  * Hardened nekoBT non-digit TVDB ID parsing (movies/OVAs)
+
+--------------------------------
 [B]KANSO SCRAPERS v1.1.0[/B]
 Umbrella Packs & Filters
 ========================

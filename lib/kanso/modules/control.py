@@ -34,6 +34,8 @@ DEFAULT_SETTINGS = {
     'provider.animetoshoalt': 'false',
     'animetosho.paging': '1',
     'provider.nekobt': 'false',
+    'provider.seadex': 'true',
+    'provider.tsukihime': 'true',
     'provider.torrentio': 'true',
     'torrentio.config': (
         'yts,eztv,rarbg,1337x,thepiratebay,kickasstorrents,torrentgalaxy,magnetdl,'
