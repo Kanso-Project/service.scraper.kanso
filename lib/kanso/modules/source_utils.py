@@ -5,10 +5,12 @@ import re
 import unicodedata
 import urllib.parse
 
+_QUALITY_CAM_RE = re.compile(r'(?i)\b(cam|camrip|hdcam|hqcam|hd[\s._-]?cam|ts|hdts|hd[\s._-]?ts|telesync|tele[\s._-]?sync|pdvd|predvd|tc|hdtc|telecine|workprint)\b')
+_QUALITY_SCR_RE = re.compile(r'(?i)\b(scr|screener|dvdscr|dvd[\s._-]?scr|bdscr)\b')
 _QUALITY_4K_RE = re.compile(r'(?i)\b(2160p|4k|uhd)\b')
 _QUALITY_1080_RE = re.compile(r'(?i)\b(1080p|1080i|fhd)\b')
-_QUALITY_720_RE = re.compile(r'(?i)\b(720p|hd)\b')
-_QUALITY_SD_RE = re.compile(r'(?i)\b(480p|540p|576p|360p|sd)\b')
+_QUALITY_720_RE = re.compile(r'(?i)\b(720p|720i|hd)\b')
+_QUALITY_SD_RE = re.compile(r'(?i)\b(480p|540p|576p|360p|sd|dvdrip|xvid|divx)\b')
 
 _SIZE_RE = re.compile(r'(?i)([\d]+(?:[.,]\d+)?)\s*([kmgt]i?b|bytes?)\b')
 _BRACKET_RE = re.compile(r'\[[^\]]*\]|\([^\)]*\)')
@@ -188,8 +190,12 @@ def score_title_candidate(release_name, target_titles):
 
 
 def get_quality(release_name):
-    """Return normalized Kanso quality bucket: '4K', '1080p', '720p', 'SD', or 'EQ'."""
+    """Return normalized quality bucket: 'CAM', 'SCR', '4K', '1080p', '720p', or 'SD'."""
     s = str(release_name or '')
+    if _QUALITY_CAM_RE.search(s):
+        return 'CAM'
+    if _QUALITY_SCR_RE.search(s):
+        return 'SCR'
     if _QUALITY_4K_RE.search(s):
         return '4K'
     if _QUALITY_1080_RE.search(s):
@@ -198,7 +204,7 @@ def get_quality(release_name):
         return '720p'
     if _QUALITY_SD_RE.search(s):
         return 'SD'
-    return '720p'
+    return 'SD'
 
 
 def get_info(release_name):
@@ -262,7 +268,18 @@ def build_magnet(info_hash, display_name=''):
     return f'magnet:?xt=urn:btih:{h}'
 
 
-def to_coco_torrent_item(raw_item, provider_name, package=None, episode_start=None, episode_end=None, last_season=None):
+def to_coco_torrent_item(
+    raw_item,
+    provider_name,
+    package=None,
+    episode_start=None,
+    episode_end=None,
+    last_season=None,
+    name_info=None,
+    quality=None,
+    info_tags=None,
+    true_size=False,
+):
     """Convert a Kanso raw torrent dict into a CocoScrapers / Umbrella-compatible source dict."""
     info_hash = str(raw_item.get('hash') or '').strip().lower()
     name = str(raw_item.get('release_title') or raw_item.get('name') or '').strip()
@@ -272,11 +289,12 @@ def to_coco_torrent_item(raw_item, provider_name, package=None, episode_start=No
     size_bytes = parse_size_bytes(raw_item.get('size_bytes') or raw_item.get('size'))
     size_gb = bytes_to_gb(size_bytes)
     size_str = format_size(size_bytes) if size_bytes else str(raw_item.get('size') or 'NA')
-    quality = str(raw_item.get('quality') or get_quality(name))
-    info_tags = list(raw_item.get('info') or get_info(name))
-    if size_str and size_str != 'NA' and size_str not in info_tags:
-        info_tags.insert(0, size_str)
+    qual = str(quality or raw_item.get('quality') or get_quality(name))
+    tags = list(info_tags if info_tags is not None else (raw_item.get('info') or get_info(name)))
+    if size_str and size_str != 'NA' and size_str not in tags:
+        tags.insert(0, size_str)
     seeders = int(raw_item.get('seeders') or raw_item.get('seeders_count') or 0)
+    resolved_name_info = str(name_info) if name_info else '.'.join(str(t).lower() for t in tags)
 
     item = {
         'source': 'torrent',
@@ -287,19 +305,21 @@ def to_coco_torrent_item(raw_item, provider_name, package=None, episode_start=No
         'hash': info_hash,
         'url': magnet,
         'name': name,
-        'name_info': '.'.join(t.lower() for t in info_tags),
-        'quality': quality,
-        'info': ' | '.join(info_tags),
+        'name_info': resolved_name_info,
+        'quality': qual,
+        'info': ' | '.join(str(t) for t in tags),
         'size': size_gb,
         'seeders': seeders,
     }
+    if true_size or raw_item.get('true_size'):
+        item['true_size'] = True
     if package:
         item['package'] = package
-        if episode_start is not None:
+        if episode_start is not None and int(episode_start) > 0:
             item['episode_start'] = int(episode_start)
-        if episode_end is not None:
+        if episode_end is not None and int(episode_end) > 0:
             item['episode_end'] = int(episode_end)
-        if last_season is not None:
+        if last_season is not None and int(last_season) > 0:
             item['last_season'] = int(last_season)
     return item
 

@@ -19,12 +19,29 @@ Supports:
 
 from concurrent.futures import ThreadPoolExecutor
 import importlib
+import os
+import sys
 
 from kanso import sources_kanso
 from kanso.modules import control, domains, extractors, id_bridge
 
-__version__ = '1.0.0'
+__version__ = '1.1.0'
 sourceFolder = 'sources_kanso'
+
+
+def _ensure_kodi_dep_paths():
+    """Append Kodi's script.module.beautifulsoup4/lib to sys.path when loaded by a host add-on (e.g. Umbrella)."""
+    if not control.IN_KODI:
+        return
+    try:
+        bs4_lib = control.translate_path('special://home/addons/script.module.beautifulsoup4/lib')
+        if bs4_lib and os.path.isdir(bs4_lib) and bs4_lib not in sys.path:
+            sys.path.append(bs4_lib)
+    except Exception:
+        pass
+
+
+_ensure_kodi_dep_paths()
 
 
 def _setting_key(module_name):
@@ -115,7 +132,7 @@ def list_providers():
     }
 
 
-def _build_ctx(title='', episode=None, season=None, year='', imdb='', tvdb='', mal_id=None, media_type=None, aliases=None):
+def _build_ctx(title='', episode=None, season=None, year='', imdb='', tvdb='', mal_id=None, media_type=None, aliases=None, anime_mode=True):
     is_movie = (media_type == 'movie') or (media_type is None and episode is None)
     data = {
         'title': title,
@@ -129,7 +146,7 @@ def _build_ctx(title='', episode=None, season=None, year='', imdb='', tvdb='', m
         data['tvshowtitle'] = title
         data['season'] = season if season is not None else 1
         data['episode'] = episode if episode is not None else 1
-    return id_bridge.normalize_coco_data(data)
+    return id_bridge.normalize_coco_data(data, anime_mode=anime_mode)
 
 
 def scrape_torrents(
@@ -251,6 +268,11 @@ def clear_caches():
     try:
         from kanso.sources_kanso.torrents import nekobt
         nekobt.clear_media_id_cache()
+    except Exception:
+        pass
+    try:
+        from kanso.sources_kanso.torrents import torrentio
+        torrentio.clear_response_cache()
     except Exception:
         pass
     return True

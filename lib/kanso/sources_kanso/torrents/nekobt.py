@@ -89,5 +89,6 @@ class source(CocoTorrentAdapter):
     pack_capable = True
     hasMovies = True
     hasEpisodes = True
+    anime_only = True
     scraper_cls = Sources
     provider_name = 'nekobt'

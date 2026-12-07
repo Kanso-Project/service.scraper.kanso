@@ -305,3 +305,39 @@ msgstr ""
 msgctxt "#32088"
 msgid "Internal one-time settings migration flag."
 msgstr ""
+
+msgctxt "#32090"
+msgid "Movie & TV Filtering (Non-Anime)"
+msgstr ""
+
+msgctxt "#32091"
+msgid "Strict Movie & TV Filtering (Non-Anime)"
+msgstr ""
+
+msgctxt "#32092"
+msgid "Apply strict title, year-window, movie/episode separation, and season/show pack matching on non-anime queries in third-party add-ons like Umbrella (never affects anime)."
+msgstr ""
+
+msgctxt "#32093"
+msgid "Filter Undesirable Releases (Non-Anime)"
+msgstr ""
+
+msgctxt "#32094"
+msgid "Drop CAM, HDTS, TELESYNC, SCR, sample, trailer, hardcoded-sub, and fake releases on non-anime third-party queries (never affects anime)."
+msgstr ""
+
+msgctxt "#32095"
+msgid "Filter Foreign Single-Audio (Non-Anime)"
+msgstr ""
+
+msgctxt "#32096"
+msgid "Drop single-language non-English releases while preserving English, Multi, and Dual-Audio on non-anime third-party queries (never affects anime)."
+msgstr ""
+
+msgctxt "#32097"
+msgid "Skip Anime-Only Trackers for Non-Anime"
+msgstr ""
+
+msgctxt "#32098"
+msgid "Automatically skip Nyaa, AnimeTosho, and nekoBT for non-anime Umbrella queries when mappings.db confirms no anime match."
+msgstr ""

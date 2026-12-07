@@ -55,6 +55,10 @@ DEFAULT_SETTINGS = {
     'provider.hianime': 'true',
     'provider.watchnixtoons2': 'true',
     'embed.umbrella_direct_passthrough': 'false',
+    'filter.non_anime.strict': 'true',
+    'filter.undesirables': 'true',
+    'filter.foreign.single.audio': 'true',
+    'filter.skip_anime_providers_for_non_anime': 'true',
     'http.enabled': 'false',
     'http.host': '127.0.0.1',
     'http.port': '5124',
@@ -289,9 +293,9 @@ def safe_json(text, default=None):
 
 
 def reset_provider_defaults():
-    """Reset all torrent & embed provider settings to canonical defaults."""
+    """Reset all torrent, embed, and filter settings to canonical defaults."""
     for key, val in DEFAULT_SETTINGS.items():
-        if key.startswith(('provider.', 'animetosho.', 'torrentio.', 'embed.')):
+        if key.startswith(('provider.', 'animetosho.', 'torrentio.', 'embed.', 'filter.')):
             set_setting(key, val)
     return True
 
