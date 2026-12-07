@@ -1,4 +1,9 @@
-Changelog v1.0.0.piers.2 (2026-12-06):
+Changelog v1.1.0 (2026-12-06):
+- Eliminated BeautifulSoup (bs4) dependencies from all 6 torrent providers (Nyaa, AnimeTosho, Bitsearch, Torrentio, PirateBay, nekoBT) so every torrent provider loads cleanly inside third-party hosts like Umbrella, plus added Kodi bs4 sys.path auto-helper for opt-in embed passthrough.
+- Enabled full Season & Show Pack support across Torrentio (pack_capable=True with shared per-URL response cache), PirateBay, and Bitsearch (parallel Sxx / Season X / Complete / S01-Sxx queries) with accurate episode_start, episode_end, last_season, and true_size metadata.
+- Added dual-mode Movie & TV release filtering (lib/kanso/modules/filters.py) for non-anime third-party queries: strict title/year-window matching, movie vs episode separation, undesirable/CAM/TS/sample rejection, foreign single-audio & non-Latin/flag filtering, accurate CAM/SCR/SD quality bucketing, and automatic skipping of anime-only trackers via read-only mappings.db detection (zero regression to native or Umbrella anime results).
+
+Changelog v1.0.0.2 (2026-12-06):
 - Reordered addon.xml extensions (xbmc.service first, xbmc.python.pluginsource second, xbmc.python.module third) so Kanso Scrapers appears under Services and Program add-ons in Kodi's repository browser while keeping full CocoScrapers/Umbrella xbmc.python.module discovery.
 
 Changelog v1.0.0 (2026-12-06):

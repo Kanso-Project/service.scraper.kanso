@@ -5,10 +5,12 @@ from concurrent.futures import ThreadPoolExecutor
 import re
 import threading
 
-from kanso.modules import control, domains, id_bridge, source_utils
+from kanso.modules import control, domains, filters, id_bridge, source_utils
 
 _HASH_RE = re.compile(r'(?i)btih:([a-f0-9]{40}|[a-z2-7]{32})')
-_BATCH_RE = re.compile(r'(?i)\b(batch|complete|season\s*\d+|s\d{1,2}\s*[-–]\s*s?\d{1,2}|01\s*[-–~]\s*\d{2,3})\b')
+_BATCH_RE = re.compile(
+    r'(?i)(?:\b(batch|complete|season\s*\d+|s\d{1,2}\s*[-–~]\s*s?\d{1,2}|01\s*[-–~]\s*\d{2,3})\b|\bs\d{1,2}(?!e\d)\b)'
+)
 
 
 class TorrentScraperBase:
@@ -148,6 +150,7 @@ class CocoTorrentAdapter:
     pack_capable = True
     hasMovies = True
     hasEpisodes = True
+    anime_only = False
     scraper_cls = None
     provider_name = ''
 
@@ -155,36 +158,176 @@ class CocoTorrentAdapter:
         self.language = ['en']
         self.min_seeders = 0
 
+    def _should_skip_non_anime(self, ctx):
+        if not self.anime_only:
+            return False
+        if ctx.get('is_anime'):
+            return False
+        if not ctx.get('has_mappings_db'):
+            return False
+        return control.get_bool('filter.skip_anime_providers_for_non_anime', True)
+
+    def _is_non_anime_coco(self, ctx):
+        return (not self.anime_only) and (not ctx.get('is_anime'))
+
     def sources(self, data, hostDict=None):
         if not data or self.scraper_cls is None:
             return []
         ctx = id_bridge.normalize_coco_data(data)
+        if self._should_skip_non_anime(ctx):
+            return []
+
         raw_items = self.scraper_cls().scrape(ctx, pack_mode=None) or []
         out = []
+
+        non_anime = self._is_non_anime_coco(ctx)
+        strict = non_anime and control.get_bool('filter.non_anime.strict', True)
+        drop_undesirables = non_anime and control.get_bool('filter.undesirables', True)
+        drop_foreign = non_anime and control.get_bool('filter.foreign.single.audio', True)
+
+        is_tv = ctx.get('media_type') == 'tv'
+        title = ctx.get('title') or ''
+        aliases = ctx.get('aliases') or []
+        year = ctx.get('year') or ''
+        airdate = ctx.get('airdate') or None
+        if is_tv and ctx.get('season') is not None and ctx.get('episode') is not None:
+            hdlr = f"S{int(ctx['season']):02d}E{int(ctx['episode']):02d}"
+            years = None
+        else:
+            hdlr = year
+            years = [str(int(year) - 1), str(year), str(int(year) + 1)] if year.isdigit() else None
+
         for item in raw_items:
             if int(item.get('seeders') or 0) < self.min_seeders:
                 continue
-            out.append(source_utils.to_coco_torrent_item(item, self.provider_name))
+            if non_anime:
+                raw_name = item.get('release_title') or ''
+                cleaned_name = filters.clean_name(raw_name)
+                if strict and not filters.check_title(title, aliases, cleaned_name, hdlr, year, years=years, airdate=airdate):
+                    continue
+                name_info = filters.info_from_name(
+                    cleaned_name, title, year, hdlr=hdlr, episode_title=ctx.get('episode_title'), airdate=airdate,
+                )
+                if drop_foreign and filters.remove_foreign_single_audio(
+                    name_info, raw_title=raw_name, lang_flags=item.get('lang_flags', ''),
+                ):
+                    continue
+                if drop_undesirables and filters.remove_undesirables(name_info):
+                    continue
+                quality, info_tags = filters.get_release_quality(name_info, item.get('magnet'))
+                out.append(
+                    source_utils.to_coco_torrent_item(
+                        item,
+                        self.provider_name,
+                        name_info=name_info,
+                        quality=quality,
+                        info_tags=info_tags,
+                    )
+                )
+            else:
+                out.append(source_utils.to_coco_torrent_item(item, self.provider_name))
         return out
 
     def sources_packs(self, data, hostDict=None, search_series=False, total_seasons=None, bypass_filter=False):
         if not data or self.scraper_cls is None or not self.pack_capable:
             return []
-        ctx = id_bridge.normalize_coco_data(data)
+        d = dict(data)
+        if total_seasons is not None:
+            d['total_seasons'] = total_seasons
+        ctx = id_bridge.normalize_coco_data(d)
+        if self._should_skip_non_anime(ctx):
+            return []
+
         pack_mode = 'show' if search_series else 'season'
         raw_items = self.scraper_cls().scrape(ctx, pack_mode=pack_mode) or []
         out = []
+
+        non_anime = self._is_non_anime_coco(ctx)
+        strict = non_anime and control.get_bool('filter.non_anime.strict', True)
+        drop_undesirables = non_anime and control.get_bool('filter.undesirables', True)
+        drop_foreign = non_anime and control.get_bool('filter.foreign.single.audio', True)
+
+        title = ctx.get('title') or ''
+        aliases = ctx.get('aliases') or []
+        year = ctx.get('year') or ''
+        imdb = ctx.get('imdb_id') or ''
         season_num = ctx.get('season') or 1
-        last_season = int(total_seasons) if total_seasons and str(total_seasons).isdigit() else season_num
+        tot_seasons = int(total_seasons) if total_seasons and str(total_seasons).isdigit() else season_num
+
         for item in raw_items:
-            if not bypass_filter and not _BATCH_RE.search(item.get('release_title', '')):
+            if int(item.get('seeders') or 0) < self.min_seeders:
                 continue
-            out.append(
-                source_utils.to_coco_torrent_item(
-                    item,
-                    self.provider_name,
-                    package=pack_mode,
-                    last_season=last_season if pack_mode == 'show' else None,
+            raw_name = item.get('release_title') or ''
+            cleaned_name = filters.clean_name(raw_name)
+            ep_start, ep_end = 0, 0
+            last_season = tot_seasons if search_series else None
+
+            if non_anime:
+                if not bypass_filter and strict:
+                    if search_series:
+                        valid, last_s = filters.filter_show_pack(
+                            title, aliases, imdb, year, season_num, cleaned_name, tot_seasons,
+                        )
+                        if not valid:
+                            continue
+                        last_season = last_s
+                    else:
+                        valid, ep_start, ep_end = filters.filter_season_pack(
+                            title, aliases, year, season_num, cleaned_name,
+                        )
+                        if not valid:
+                            continue
+                elif not bypass_filter:
+                    if not _BATCH_RE.search(raw_name):
+                        continue
+
+                name_info = filters.info_from_name(cleaned_name, title, year, season=season_num, pack=pack_mode)
+                if drop_foreign and filters.remove_foreign_single_audio(
+                    name_info, raw_title=raw_name, lang_flags=item.get('lang_flags', ''),
+                ):
+                    continue
+                if drop_undesirables and filters.remove_undesirables(name_info):
+                    continue
+                quality, info_tags = filters.get_release_quality(name_info, item.get('magnet'))
+                out.append(
+                    source_utils.to_coco_torrent_item(
+                        item,
+                        self.provider_name,
+                        package=pack_mode,
+                        episode_start=ep_start if (not search_series and ep_start) else None,
+                        episode_end=ep_end if (not search_series and ep_end) else None,
+                        last_season=last_season if search_series else None,
+                        name_info=name_info,
+                        quality=quality,
+                        info_tags=info_tags,
+                        true_size=bool(item.get('true_size')),
+                    )
                 )
-            )
+            else:
+                if not bypass_filter:
+                    if search_series:
+                        valid, last_s = filters.filter_show_pack(
+                            title, aliases, imdb, year, season_num, cleaned_name, tot_seasons,
+                        )
+                        if valid:
+                            last_season = last_s
+                        elif not _BATCH_RE.search(raw_name):
+                            continue
+                    else:
+                        valid, ep_start, ep_end = filters.filter_season_pack(
+                            title, aliases, year, season_num, cleaned_name,
+                        )
+                        if not valid and not _BATCH_RE.search(raw_name):
+                            continue
+                out.append(
+                    source_utils.to_coco_torrent_item(
+                        item,
+                        self.provider_name,
+                        package=pack_mode,
+                        episode_start=ep_start if (not search_series and ep_start) else None,
+                        episode_end=ep_end if (not search_series and ep_end) else None,
+                        last_season=last_season if search_series else None,
+                        true_size=bool(item.get('true_size')),
+                    )
+                )
         return out

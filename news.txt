@@ -1,12 +1,12 @@
 ========================
-[B]KANSO SCRAPERS v1.0.0.piers.2[/B]
-Standalone Scraper Split
+[B]KANSO SCRAPERS v1.1.0[/B]
+Umbrella Packs & Filters
 ========================
 
-v1.0.0.piers.2 Highlights:
-  * Standalone Torrent (6) and Embed (5) provider module
-  * Drop-in CocoScrapers external provider for Umbrella/Fen/POV
-  * Bare-Python CLI and opt-in local HTTP JSON API (default OFF)
-  * Full Kodi 21 (Omega) and Kodi 22 (Piers) compatibility
+v1.1.0 Highlights:
+  * 100% pure-stdlib torrent providers (zero bs4 errors in Umbrella)
+  * Full Season & Show Pack support on Torrentio, PirateBay & Bitsearch
+  * Strict Movie/TV filtering (title, year, CAM/TS, foreign audio)
+  * Dual-mode mappings.db gating: zero impact on anime results
 
 --------------------------------

@@ -283,6 +283,28 @@
                     <control type="toggle"/>
                 </setting>
             </group>
+            <group id="3" label="32090">
+                <setting id="filter.non_anime.strict" type="boolean" label="32091" help="32092">
+                    <level>1</level>
+                    <default>true</default>
+                    <control type="toggle"/>
+                </setting>
+                <setting id="filter.undesirables" type="boolean" label="32093" help="32094">
+                    <level>1</level>
+                    <default>true</default>
+                    <control type="toggle"/>
+                </setting>
+                <setting id="filter.foreign.single.audio" type="boolean" label="32095" help="32096">
+                    <level>1</level>
+                    <default>true</default>
+                    <control type="toggle"/>
+                </setting>
+                <setting id="filter.skip_anime_providers_for_non_anime" type="boolean" label="32097" help="32098">
+                    <level>1</level>
+                    <default>true</default>
+                    <control type="toggle"/>
+                </setting>
+            </group>
         </category>
     </section>
 </settings>
