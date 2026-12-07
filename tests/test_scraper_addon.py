@@ -46,7 +46,11 @@ class TestAddonIntegrityAndLeafIsolation(unittest.TestCase):
         # Umbrella splits addonid by '.' and takes [-1] -> 'kanso'
         self.assertEqual(root.attrib['id'].split('.')[-1], 'kanso')
 
-        ext_map = {e.attrib.get('point'): e.attrib.get('library') for e in root.findall('extension')}
+        exts = root.findall('extension')
+        ext_points = [e.attrib.get('point') for e in exts]
+        # First extension MUST NOT be xbmc.python.module or Kodi hides the add-on from repo browse UI
+        self.assertEqual(ext_points[0], 'xbmc.service')
+        ext_map = {e.attrib.get('point'): e.attrib.get('library') for e in exts}
         self.assertEqual(ext_map.get('xbmc.python.module'), 'lib')
         self.assertEqual(ext_map.get('xbmc.python.pluginsource'), 'scraper_default.py')
         self.assertEqual(ext_map.get('xbmc.service'), 'scraper_service.py')

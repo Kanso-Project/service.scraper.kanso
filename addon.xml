@@ -6,11 +6,11 @@
         <import addon="service.kanso" version="1.0.0.piers.2"/>
         <import addon="service.kanso.megacloud" version="1.1.0.piers.1"/>
     </requires>
-    <extension point="xbmc.python.module" library="lib"/>
+    <extension point="xbmc.service" library="scraper_service.py" start="startup"/>
     <extension point="xbmc.python.pluginsource" library="scraper_default.py">
         <provides>executable</provides>
     </extension>
-    <extension point="xbmc.service" library="scraper_service.py" start="startup"/>
+    <extension point="xbmc.python.module" library="lib"/>
     <extension point="xbmc.addon.metadata">
         <platform>all</platform>
         <reuselanguageinvoker>false</reuselanguageinvoker>
