@@ -1,9 +1,9 @@
 ========================
-[B]KANSO SCRAPERS v1.0.0.omega.1[/B]
+[B]KANSO SCRAPERS v1.0.0.omega.2[/B]
 Standalone Scraper Split
 ========================
 
-v1.0.0.omega.1 Highlights:
+v1.0.0.omega.2 Highlights:
   * Standalone Torrent (6) and Embed (5) provider module
   * Drop-in CocoScrapers external provider for Umbrella/Fen/POV
   * Bare-Python CLI and opt-in local HTTP JSON API (default OFF)
