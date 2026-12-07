@@ -14,6 +14,8 @@ DEFAULT_DOMAINS = {
     'animetosho': 'https://animetosho.org/',
     'animetosho_alt': 'https://animetosho-org.translate.goog/?_x_tr_sl=es&_x_tr_tl=en&_x_tr_hl=en',
     'nekobt': 'https://nekobt.to/api/v1',
+    'seadex': 'https://seadex.moe',
+    'tsukihime': 'https://api.tsukihime.org',
     'torrentio': 'https://torrentio.strem.fun',
     'bitsearch': 'https://bitsearch.to',
     'piratebay': 'https://apibay.org',

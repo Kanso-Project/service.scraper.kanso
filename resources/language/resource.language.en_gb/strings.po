@@ -341,3 +341,19 @@ msgstr ""
 msgctxt "#32098"
 msgid "Automatically skip Nyaa, AnimeTosho, and nekoBT for non-anime Umbrella queries when mappings.db confirms no anime match."
 msgstr ""
+
+msgctxt "#32100"
+msgid "SeaDex"
+msgstr ""
+
+msgctxt "#32101"
+msgid "Enable SeaDex (releases.moe) community-curated best anime release torrent scraper."
+msgstr ""
+
+msgctxt "#32102"
+msgid "TsukiHime"
+msgstr ""
+
+msgctxt "#32103"
+msgid "Enable TsukiHime ID-indexed anime torrent scraper (Nyaa/AnimeTosho/nekoBT index)."
+msgstr ""

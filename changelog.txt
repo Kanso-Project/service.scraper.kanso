@@ -1,3 +1,9 @@
+Changelog v1.2.0 (2026-12-07):
+- Added SeaDex (seadex.moe) curated best-release torrent provider (AniList ID native, pure-stdlib, anime-only, pack-capable, SEADEX/BEST badges).
+- Added TsukiHime (api.tsukihime.org) ID-indexed torrent provider (MAL/AniList/AniDB ID native, pure-stdlib, anime-only, pack-capable).
+- Hardened nekoBT TVDB ID parsing to guard against non-digit values ('movie', 'OVA', 'special').
+- Added provider.seadex and provider.tsukihime toggles (enabled by default) in settings.xml and domains.py.
+
 Changelog v1.1.0 (2026-12-06):
 - Eliminated BeautifulSoup (bs4) dependencies from all 6 torrent providers (Nyaa, AnimeTosho, Bitsearch, Torrentio, PirateBay, nekoBT) so every torrent provider loads cleanly inside third-party hosts like Umbrella, plus added Kodi bs4 sys.path auto-helper for opt-in embed passthrough.
 - Enabled full Season & Show Pack support across Torrentio (pack_capable=True with shared per-URL response cache), PirateBay, and Bitsearch (parallel Sxx / Season X / Complete / S01-Sxx queries) with accurate episode_start, episode_end, last_season, and true_size metadata.

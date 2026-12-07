@@ -49,6 +49,16 @@
                     <default>false</default>
                     <control type="toggle"/>
                 </setting>
+                <setting id="provider.seadex" type="boolean" label="32100" help="32101">
+                    <level>1</level>
+                    <default>true</default>
+                    <control type="toggle"/>
+                </setting>
+                <setting id="provider.tsukihime" type="boolean" label="32102" help="32103">
+                    <level>1</level>
+                    <default>true</default>
+                    <control type="toggle"/>
+                </setting>
                 <setting id="provider.torrentio" type="boolean" label="32022" help="32023">
                     <level>1</level>
                     <default>true</default>
