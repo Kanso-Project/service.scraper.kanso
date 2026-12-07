@@ -1,15 +1,31 @@
 # -*- coding: utf-8 -*-
-"""Standalone Nyaa.si torrent scraper (HTML + RSS fallback, sticky direct <-> translate.goog failover)."""
+"""Standalone Nyaa.si torrent scraper (100% pure-stdlib RSS + HTML parser, zero bs4, sticky failover)."""
 
+import html as html_lib
 import re
 import xml.etree.ElementTree as ET
-
-from bs4 import BeautifulSoup
 
 from kanso.modules import domains, http
 from kanso.sources_kanso.torrents.torrent_base import CocoTorrentAdapter, TorrentScraperBase
 
 _NYAA_NS = {'nyaa': 'https://nyaa.si/xmlns/nyaa'}
+_TBODY_RE = re.compile(r'(?is)<tbody\b[^>]*>(.*?)</tbody>')
+_TR_RE = re.compile(r'(?is)<tr\b[^>]*>(.*?)</tr>')
+_TD_RE = re.compile(r'(?is)<td\b[^>]*>(.*?)</td>')
+_A_RE = re.compile(r'(?is)<a\b([^>]*)>(.*?)</a>')
+_ATTR_RE = re.compile(r'(?is)\b([a-zA-Z0-9_-]+)\s*=\s*(?:"([^"]*)"|\'([^\']*)\')')
+_TAG_STRIP_RE = re.compile(r'<[^>]+>')
+
+
+def _parse_attrs(attr_str):
+    attrs = {}
+    for m in _ATTR_RE.finditer(attr_str or ''):
+        attrs[m.group(1).lower()] = html_lib.unescape(m.group(2) if m.group(2) is not None else (m.group(3) or ''))
+    return attrs
+
+
+def _strip_tags(fragment):
+    return re.sub(r'\s+', ' ', html_lib.unescape(_TAG_STRIP_RE.sub(' ', str(fragment or '')))).strip()
 
 
 class Sources(TorrentScraperBase):
@@ -60,28 +76,26 @@ class Sources(TorrentScraperBase):
             except Exception:
                 pass
 
-        soup = BeautifulSoup(text, 'html.parser')
-        tbody = soup.find('tbody')
-        if not tbody:
-            return []
-        for row in tbody.find_all('tr'):
-            tds = row.find_all('td')
+        tbody_m = _TBODY_RE.search(text)
+        body_html = tbody_m.group(1) if tbody_m else text
+        for row_html in _TR_RE.findall(body_html):
+            tds = _TD_RE.findall(row_html)
             if len(tds) < 6:
                 continue
-            title_links = tds[1].find_all('a')
             title = ''
-            for a in reversed(title_links):
-                cls_attr = a.get('class') or []
-                if 'comments' not in cls_attr:
-                    title = (a.get('title') or a.get_text() or '').strip()
+            for attr_str, inner in reversed(_A_RE.findall(tds[1])):
+                attrs = _parse_attrs(attr_str)
+                if 'comments' not in attrs.get('class', '').split():
+                    title = (attrs.get('title') or _strip_tags(inner) or '').strip()
                     break
             magnet = ''
-            for a in tds[2].find_all('a', href=True):
-                if str(a['href']).startswith('magnet:'):
-                    magnet = a['href']
+            for attr_str, _ in _A_RE.findall(tds[2]):
+                href = _parse_attrs(attr_str).get('href', '')
+                if href.startswith('magnet:'):
+                    magnet = href
                     break
-            size_txt = tds[3].get_text(strip=True)
-            seed_txt = tds[5].get_text(strip=True)
+            size_txt = _strip_tags(tds[3])
+            seed_txt = _strip_tags(tds[5])
             seeders = int(seed_txt) if seed_txt.isdigit() else 0
             built = cls.build_raw_source('nyaa', title, '', magnet=magnet, size_bytes=size_txt, seeders=seeders)
             if built:
@@ -123,5 +137,6 @@ class source(CocoTorrentAdapter):
     pack_capable = True
     hasMovies = True
     hasEpisodes = True
+    anime_only = True
     scraper_cls = Sources
     provider_name = 'nyaa'

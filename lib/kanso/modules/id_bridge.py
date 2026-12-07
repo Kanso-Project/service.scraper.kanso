@@ -40,6 +40,11 @@ def _find_mappings_db():
     return None
 
 
+def has_mappings_db():
+    """Return True when a local read-only Kanso mappings.db is available on disk."""
+    return bool(_find_mappings_db())
+
+
 def lookup_mapping(imdb_id=None, tvdb_id=None, mal_id=None):
     """Read-only lookup across Kanso's mappings.db (returns dict or {})."""
     db_path = _find_mappings_db()
@@ -106,8 +111,14 @@ def clear_malsync_cache():
     _MALSYNC_COOLDOWN_UNTIL = 0.0
 
 
-def normalize_coco_data(data):
-    """Normalize a CocoScrapers/Umbrella `data` dict into a unified Kanso query context."""
+def normalize_coco_data(data, anime_mode=None):
+    """Normalize a CocoScrapers/Umbrella `data` dict into a unified Kanso query context.
+
+    When `anime_mode` is None (CocoScrapers/Umbrella callers), `is_anime` is automatically
+    inferred from `mal_id` (explicit or resolved via read-only `mappings.db`).
+    Sequel colon-prefix alias expansion is restricted strictly to anime TV queries so
+    non-anime movies (e.g. 'Spider-Man: Brand New Day') are never broadened to 'Spider-Man'.
+    """
     d = dict(data or {})
     is_tv = bool(d.get('tvshowtitle'))
     primary_title = str(d.get('tvshowtitle') if is_tv else d.get('title') or '').strip()
@@ -125,12 +136,12 @@ def normalize_coco_data(data):
         elif isinstance(a, str) and a.strip():
             aliases.append(a.strip())
 
-    titles = []
+    raw_titles = []
     seen = set()
     for t in [primary_title] + aliases:
         if t and t.lower() not in seen:
             seen.add(t.lower())
-            titles.append(t)
+            raw_titles.append(t)
 
     imdb_id = str(d.get('imdb') or '').strip()
     tvdb_id = str(d.get('tvdb') or '').strip()
@@ -138,7 +149,9 @@ def normalize_coco_data(data):
     season = d.get('season')
     episode = d.get('episode')
     year = str(d.get('year') or '').strip()
+    premiered = str(d.get('premiered') or d.get('airdate') or '').strip()
 
+    db_available = has_mappings_db()
     mapping = {}
     if not mal_id and (imdb_id or tvdb_id):
         mapping = lookup_mapping(imdb_id=imdb_id or None, tvdb_id=tvdb_id or None)
@@ -149,18 +162,30 @@ def normalize_coco_data(data):
             if not tvdb_id and mapping.get('thetvdb_id'):
                 tvdb_id = str(mapping['thetvdb_id'])
 
-    expanded = source_utils.expand_sequel_season_aliases(titles, season=season)
+    is_anime = bool(anime_mode) if anime_mode is not None else bool(mal_id)
+    if is_anime and is_tv:
+        expanded = source_utils.expand_sequel_season_aliases(raw_titles, season=season)
+    else:
+        expanded = list(raw_titles)
+
+    total_seasons = d.get('total_seasons')
     return {
         'title': primary_title,
         'titles': expanded,
+        'raw_titles': raw_titles,
+        'aliases': aliases,
         'query': '|'.join(f'({t})' for t in expanded) if expanded else primary_title,
         'media_type': 'tv' if is_tv else 'movie',
         'season': int(season) if season is not None and str(season).isdigit() else None,
         'episode': int(episode) if episode is not None and str(episode).isdigit() else (1 if not is_tv else None),
+        'total_seasons': int(total_seasons) if total_seasons is not None and str(total_seasons).isdigit() else None,
         'year': year,
+        'airdate': premiered,
         'imdb_id': imdb_id,
         'tvdb_id': tvdb_id,
         'mal_id': mal_id,
+        'is_anime': is_anime,
+        'has_mappings_db': db_available,
         'status': str(d.get('status') or 'FINISHED'),
         'part': d.get('part'),
         'absolute_episode': d.get('absolute_episode'),

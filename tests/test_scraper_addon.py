@@ -140,11 +140,9 @@ class TestUmbrellaAndCocoScrapersContract(unittest.TestCase):
         self.assertEqual(len(all_torrents), 6)
         self.assertIn('nekobt', all_torrents)
 
-        # pack_sources() returns pack-capable torrent providers
+        # pack_sources() returns all 6 pack-capable torrent providers (including torrentio)
         packs = mod.pack_sources()
-        self.assertIn('nyaa', packs)
-        self.assertIn('animetosho', packs)
-        self.assertNotIn('torrentio', packs)
+        self.assertEqual(set(packs), {'nyaa', 'animetosho', 'nekobt', 'torrentio', 'bitsearch', 'piratebay'})
 
         # Opt-in embed.umbrella_direct_passthrough includes enabled embeds in default sources()
         control.set_setting_overrides({'embed.umbrella_direct_passthrough': True})
@@ -391,6 +389,297 @@ class TestCLIHttpServerAndKodiEntrypoints(unittest.TestCase):
         finally:
             srv.stop()
             self.assertFalse(srv.running)
+
+
+class TestUmbrellaNonAnimeFilteringPacksAndAnimeSafety(unittest.TestCase):
+    def setUp(self):
+        control.set_setting_overrides({})
+        id_bridge.set_mappings_db_path(None)
+        kanso.clear_caches()
+
+    def tearDown(self):
+        control.set_setting_overrides({})
+        id_bridge.set_mappings_db_path(None)
+        kanso.clear_caches()
+
+    def test_zero_bs4_imports_in_all_torrent_providers_and_umbrella_load(self):
+        """Simulate Umbrella's runtime (bs4 absent) and assert all 6 torrent providers load & parse cleanly."""
+        torrents_dir = os.path.join(LIB_DIR, 'kanso', 'sources_kanso', 'torrents')
+        py_files = [fn for fn in os.listdir(torrents_dir) if fn.endswith('.py')]
+        self.assertGreaterEqual(len(py_files), 7)
+        for fn in py_files:
+            path = os.path.join(torrents_dir, fn)
+            with open(path, 'r', encoding='utf-8') as f:
+                tree = ast.parse(f.read(), filename=path)
+            for node in ast.walk(tree):
+                if isinstance(node, ast.Import):
+                    for alias in node.names:
+                        self.assertNotEqual(alias.name.split('.')[0], 'bs4', f'bs4 import forbidden in {fn}')
+                elif isinstance(node, ast.ImportFrom) and node.module:
+                    self.assertNotEqual(node.module.split('.')[0], 'bs4', f'bs4 import forbidden in {fn}')
+
+        # Reload all 6 torrent modules while bs4 is actively blocked in sys.modules
+        saved = {}
+        for key in list(sys.modules):
+            if key == 'bs4' or key.startswith('bs4.') or key.startswith('kanso.sources_kanso.torrents.'):
+                saved[key] = sys.modules.pop(key)
+        sys.modules['bs4'] = None
+        try:
+            provs = dict(kanso.sources(specified_folders=['torrents'], ret_all=True))
+            self.assertEqual(set(provs.keys()), {'nyaa', 'animetosho', 'nekobt', 'torrentio', 'bitsearch', 'piratebay'})
+            packs = kanso.pack_sources()
+            self.assertEqual(set(packs), {'nyaa', 'animetosho', 'nekobt', 'torrentio', 'bitsearch', 'piratebay'})
+        finally:
+            sys.modules.pop('bs4', None)
+            sys.modules.update(saved)
+
+    def test_nyaa_pure_stdlib_html_table_parser(self):
+        """Verify Nyaa HTML fallback parses table rows identically without BeautifulSoup."""
+        from kanso.sources_kanso.torrents import nyaa
+
+        h = 'e' * 40
+        html_doc = (
+            '<html><body><div class="table-responsive"><table><tbody>'
+            '<tr><td>Anime</td>'
+            '<td><a href="/view/1#comments" class="comments">3</a>'
+            '<a href="/view/1" title="[SubsPlease] Frieren - 01 (1080p)">[SubsPlease] Frieren - 01 (1080p)</a></td>'
+            f'<td><a href="/download/1.torrent">T</a><a href="magnet:?xt=urn:btih:{h}">M</a></td>'
+            '<td>1.4 GiB</td><td>2026-01-01</td><td>120</td><td>10</td><td>500</td></tr>'
+            '</tbody></table></div></body></html>'
+        )
+        parsed = nyaa.Sources._parse_html_or_rss(html_doc)
+        self.assertEqual(len(parsed), 1)
+        self.assertEqual(parsed[0]['hash'], h)
+        self.assertEqual(parsed[0]['seeders'], 120)
+        self.assertEqual(parsed[0]['release_title'], '[SubsPlease] Frieren - 01 (1080p)')
+
+    def test_breaking_bad_season_and_show_packs_plus_torrentio_shared_cache(self):
+        """Reproduce Umbrella Breaking Bad test: single eps vs Season 1 packs vs Complete Series show packs."""
+        from kanso.sources_kanso.torrents import bitsearch, piratebay, torrentio
+
+        bb_data = {
+            'tvshowtitle': 'Breaking Bad',
+            'title': 'Pilot',
+            'year': '2008',
+            'imdb': 'tt0903747',
+            'tvdb': '81189',
+            'season': '1',
+            'episode': '1',
+            'aliases': [],
+        }
+
+        h_ep = '1' * 40
+        h_s1 = '2' * 40
+        h_s1_partial = '3' * 40
+        h_s2 = '4' * 40
+        h_show = '5' * 40
+        h_show_comp = '6' * 40
+        h_foreign = '7' * 40
+
+        tio_payload = json.dumps({
+            'streams': [
+                {'infoHash': h_ep, 'title': 'Breaking.Bad.S01E01.Pilot.1080p.BluRay.x264-DEMAND\n👤 210 💾 2.4 GB'},
+                {'infoHash': h_s1, 'title': 'Breaking.Bad.S01.1080p.BluRay.x264-DEMAND\nBreaking.Bad.S01E01.mkv\n👤 140 💾 22.5 GB'},
+                {'infoHash': h_s1_partial, 'title': 'Breaking.Bad.S01E01-E07.1080p.WEB-DL.x265\n👤 35 💾 9.1 GB'},
+                {'infoHash': h_s2, 'title': 'Breaking.Bad.S02.1080p.BluRay.x264-DEMAND\n👤 90 💾 38.0 GB'},
+                {'infoHash': h_show, 'title': 'Breaking.Bad.S01-S05.Complete.1080p.BluRay.x265-ION10\n👤 320 💾 85.4 GB'},
+                {'infoHash': h_show_comp, 'title': 'Breaking.Bad.2008-2013.The.Complete.Series.1080p.BluRay\n👤 88 💾 95.0 GB'},
+                {'infoHash': h_foreign, 'title': 'Breaking.Bad.S01.1080p.BluRay.RUS.x264\n👤 60 💾 21.0 GB'},
+            ]
+        })
+
+        with patch.object(http, 'get', return_value=http.Response(200, text=tio_payload)) as mock_get:
+            src = torrentio.source()
+            single_eps = src.sources(bb_data, [])
+            season_packs = src.sources_packs(bb_data, [], search_series=False, total_seasons=5)
+            show_packs = src.sources_packs(bb_data, [], search_series=True, total_seasons=5)
+
+        # Shared cache MUST deduplicate HTTP fetch across sources() + both sources_packs() calls
+        self.assertEqual(mock_get.call_count, 1)
+
+        # Single episodes: ONLY S01E01 (no season packs, no show packs, no partial range, no RUS)
+        self.assertEqual([x['hash'] for x in single_eps], [h_ep])
+        self.assertEqual(single_eps[0]['quality'], '1080p')
+
+        # Season packs: S01 full + S01E01-E07 partial (no S01E01, no S02, no S01-S05, no RUS)
+        sp_by_hash = {x['hash']: x for x in season_packs}
+        self.assertEqual(set(sp_by_hash.keys()), {h_s1, h_s1_partial})
+        self.assertEqual(sp_by_hash[h_s1]['package'], 'season')
+        self.assertTrue(sp_by_hash[h_s1].get('true_size'))
+        self.assertEqual(sp_by_hash[h_s1_partial]['episode_start'], 1)
+        self.assertEqual(sp_by_hash[h_s1_partial]['episode_end'], 7)
+
+        # Show packs: S01-S05 + Complete Series (both last_season=5)
+        sh_by_hash = {x['hash']: x for x in show_packs}
+        self.assertEqual(set(sh_by_hash.keys()), {h_show, h_show_comp})
+        self.assertEqual(sh_by_hash[h_show]['package'], 'show')
+        self.assertEqual(sh_by_hash[h_show]['last_season'], 5)
+        self.assertEqual(sh_by_hash[h_show_comp]['last_season'], 5)
+
+        # PirateBay parallel season pack query finds S01 without requiring 'complete' keyword
+        pb_queries = []
+
+        def fake_pb(url, params=None, **kw):
+            pb_queries.append((params or {}).get('q', ''))
+            rows = [
+                {'name': 'Breaking.Bad.S01.1080p.BluRay.x264', 'info_hash': h_s1, 'size': '20000000000', 'seeders': '95'},
+                {'name': 'Breaking.Bad.S01E01.1080p.BluRay', 'info_hash': h_ep, 'size': '2000000000', 'seeders': '40'},
+            ]
+            return http.Response(200, text=json.dumps(rows))
+
+        with patch.object(http, 'get', side_effect=fake_pb):
+            pb_packs = piratebay.source().sources_packs(bb_data, [], search_series=False, total_seasons=5)
+        self.assertTrue(any('S01' in q for q in pb_queries))
+        self.assertTrue(any('Season 1' in q for q in pb_queries))
+        self.assertEqual([x['hash'] for x in pb_packs], [h_s1])
+        self.assertEqual(pb_packs[0]['package'], 'season')
+
+        # Bitsearch pure-stdlib season pack query
+        bs_html = (
+            f'<li class="search-result"><h5>Breaking Bad Season 1 1080p BluRay</h5>'
+            f'<a href="magnet:?xt=urn:btih:{h_s1}">M</a>'
+            f'<div class="stats"><div>v</div><div>21.5 GB</div><div>75</div></div></li>'
+        )
+        with patch.object(http, 'get', return_value=http.Response(200, text=bs_html)):
+            bs_packs = bitsearch.source().sources_packs(bb_data, [], search_series=False, total_seasons=5)
+        self.assertEqual([x['hash'] for x in bs_packs], [h_s1])
+        self.assertEqual(bs_packs[0]['package'], 'season')
+
+    def test_spiderman_brand_new_day_non_anime_strict_filtering(self):
+        """Reproduce Spider-Man: Brand New Day (2026) Umbrella test: reject 145-source noise, keep clean matches."""
+        from kanso.sources_kanso.torrents import piratebay, torrentio
+
+        spidey_data = {
+            'title': 'Spider-Man: Brand New Day',
+            'year': '2026',
+            'imdb': 'tt22084616',
+            'aliases': [
+                {'title': 'Spider-Man 4', 'country': 'US'},
+                {'title': "Marvel Studios' Spider-Man: Brand New Day", 'country': 'US'},
+            ],
+        }
+
+        # Verify id_bridge does NOT strip colon prefix into bare "Spider-Man" for non-anime movies!
+        ctx = id_bridge.normalize_coco_data(spidey_data)
+        self.assertFalse(ctx['is_anime'])
+        self.assertNotIn('Spider-Man', ctx['titles'])
+        self.assertIn('Spider-Man: Brand New Day', ctx['titles'])
+        self.assertIn('Spider-Man 4', ctx['titles'])
+
+        h_good1 = 'a' * 40
+        h_good_alias = 'b' * 40
+        h_good_multi = 'c' * 40
+        h_old_2002 = 'd' * 40
+        h_old_nwh = 'e' * 40
+        h_cam = 'f' * 40
+        h_ts = '1' * 40
+        h_hindi = '2' * 40
+        h_rus = '3' * 40
+        h_sample = '4' * 40
+        h_tv = '5' * 40
+
+        tio_payload = json.dumps({
+            'streams': [
+                {'infoHash': h_good1, 'title': 'Spider-Man.Brand.New.Day.2026.2160p.WEB-DL.DDP5.1.Atmos.DV.HDR.H.265-FLUX\n👤 400 💾 18.2 GB'},
+                {'infoHash': h_good_alias, 'title': 'Spider-Man.4.2026.1080p.BluRay.x264-SPARKS\n👤 250 💾 11.4 GB'},
+                {'infoHash': h_good_multi, 'title': 'Spider-Man.Brand.New.Day.2026.1080p.WEB-DL.MULTI.HINDI.ENG.x265\n👤 110 💾 6.2 GB'},
+                {'infoHash': h_old_2002, 'title': 'Spider-Man.2002.1080p.BluRay.x264\n👤 900 💾 10.0 GB'},
+                {'infoHash': h_old_nwh, 'title': 'Spider-Man.No.Way.Home.2021.2160p.BluRay.REMUX\n👤 800 💾 62.0 GB'},
+                {'infoHash': h_cam, 'title': 'Spider-Man.Brand.New.Day.2026.1080p.HDCAM.x264-C1NEM4\n👤 500 💾 2.1 GB'},
+                {'infoHash': h_ts, 'title': 'Spider-Man.Brand.New.Day.2026.720p.HDTS.TELESYNC.x264\n👤 300 💾 1.8 GB'},
+                {'infoHash': h_hindi, 'title': 'Spider-Man.Brand.New.Day.2026.1080p.WEB-DL.Hindi.x264\n👤 220 💾 3.5 GB'},
+                {'infoHash': h_rus, 'title': 'Spider-Man.Brand.New.Day.2026.1080p.WEB-DL.RUS.Dub\n👤 180 💾 4.0 GB'},
+                {'infoHash': h_sample, 'title': 'Spider-Man.Brand.New.Day.2026.1080p.WEB-DL.SAMPLE.mkv\n👤 10 💾 50 MB'},
+                {'infoHash': h_tv, 'title': 'Spider-Man.Brand.New.Day.2026.S01E01.1080p.WEB-DL\n👤 15 💾 1.2 GB'},
+            ]
+        })
+
+        with patch.object(http, 'get', return_value=http.Response(200, text=tio_payload)):
+            results = torrentio.source().sources(spidey_data, [])
+
+        kept_hashes = {x['hash'] for x in results}
+        self.assertEqual(kept_hashes, {h_good1, h_good_alias, h_good_multi})
+        by_h = {x['hash']: x for x in results}
+        self.assertEqual(by_h[h_good1]['quality'], '4K')
+        self.assertIn('DV', by_h[h_good1]['info'])
+        self.assertIn('ATMOS', by_h[h_good1]['info'])
+
+        # When undesirables filter is toggled OFF, CAM/TS are accurately tagged as quality='CAM' (never '720p')
+        kanso.clear_caches()
+        control.set_setting_overrides({'filter.undesirables': False})
+        with patch.object(http, 'get', return_value=http.Response(200, text=tio_payload)):
+            with_cams = {x['hash']: x for x in torrentio.source().sources(spidey_data, [])}
+        self.assertIn(h_cam, with_cams)
+        self.assertEqual(with_cams[h_cam]['quality'], 'CAM')
+        self.assertEqual(with_cams[h_ts]['quality'], 'CAM')
+        self.assertNotIn(h_old_2002, with_cams)
+
+        # PirateBay movie query includes the year ('2026')
+        pb_qs = []
+        with patch.object(http, 'get', side_effect=lambda url, params=None, **kw: (pb_qs.append((params or {}).get('q', '')), http.Response(200, text='[]'))[1]):
+            piratebay.source().sources(spidey_data, [])
+        self.assertTrue(pb_qs and '2026' in pb_qs[0])
+
+    def test_anime_results_zero_regression_native_and_umbrella_mappings_db(self):
+        """Verify anime in both native Kanso AND Umbrella (via mappings.db) keeps fansubs, Japanese audio & sequel aliases."""
+        from kanso.sources_kanso.torrents import nyaa, torrentio
+
+        with tempfile.TemporaryDirectory() as td:
+            db_path = os.path.join(td, 'mappings.db')
+            conn = sqlite3.connect(db_path)
+            conn.execute('CREATE TABLE mappings (mal_id INTEGER, imdb_id TEXT, thetvdb_id INTEGER)')
+            conn.execute("INSERT INTO mappings VALUES (52991, 'tt22248376', 424536)")
+            conn.commit()
+            conn.close()
+            id_bridge.set_mappings_db_path(db_path)
+
+            # 1. Non-anime Breaking Bad auto-skips anime-only Nyaa when mappings.db is present (0 HTTP calls)
+            bb_data = {'tvshowtitle': 'Breaking Bad', 'title': 'Pilot', 'year': '2008', 'imdb': 'tt0903747', 'season': '1', 'episode': '1', 'aliases': []}
+            with patch.object(http, 'get') as mock_nyaa_skip:
+                res_skip = nyaa.source().sources(bb_data, [])
+            self.assertEqual(res_skip, [])
+            self.assertEqual(mock_nyaa_skip.call_count, 0)
+
+            # 2. Anime Frieren (hits mappings.db -> mal_id=52991 -> is_anime=True) DOES run Nyaa & Torrentio with zero Japanese/fansub drops!
+            frieren_data = {'tvshowtitle': 'Frieren: Beyond Journeys End', 'title': 'Ep 1', 'year': '2023', 'imdb': 'tt22248376', 'season': '1', 'episode': '1', 'aliases': [{'title': 'Sousou no Frieren'}]}
+            ctx_anime = id_bridge.normalize_coco_data(frieren_data)
+            self.assertTrue(ctx_anime['is_anime'])
+            self.assertIn('Frieren', ctx_anime['titles'])  # Anime TV sequel colon-prefix expansion preserved!
+
+            h_jpn = '9' * 40
+            h_batch = '8' * 40
+            tio_anime = json.dumps({
+                'streams': [
+                    {'infoHash': h_jpn, 'title': '[SubsPlease] Sousou no Frieren - 01 (1080p) [JPN] [Multi-Sub]\n👤 300 💾 1.4 GB'},
+                    {'infoHash': h_batch, 'title': '[EMBER] Frieren S01 01-28 (1080p) [Batch] [Dual-Audio]\n👤 180 💾 16.0 GB'},
+                ]
+            })
+            with patch.object(http, 'get', return_value=http.Response(200, text=tio_anime)):
+                res_anime = torrentio.source().sources(frieren_data, [])
+                packs_anime = torrentio.source().sources_packs(frieren_data, [], search_series=False)
+            self.assertEqual({x['hash'] for x in res_anime}, {h_jpn, h_batch})
+            self.assertEqual([x['hash'] for x in packs_anime], [h_batch])
+
+            # 3. Native Kanso scrape_torrents() always stays in anime mode even without mappings.db match
+            kanso.clear_caches()
+            with patch.object(http, 'get', return_value=http.Response(200, text=tio_anime)):
+                native = kanso.scrape_torrents(
+                    title='Demon Slayer: Entertainment District Arc',
+                    episode=1,
+                    season=2,
+                    imdb='tt99999999',
+                    providers=['torrentio'],
+                )
+            self.assertEqual(len(native), 2)
+
+    def test_get_quality_recognizes_cam_scr_and_defaults_sd(self):
+        self.assertEqual(source_utils.get_quality('Movie.2026.1080p.HDCAM.x264'), 'CAM')
+        self.assertEqual(source_utils.get_quality('Movie.2026.720p.HDTS.TELESYNC'), 'CAM')
+        self.assertEqual(source_utils.get_quality('Movie.2026.DVDSCR.x264'), 'SCR')
+        self.assertEqual(source_utils.get_quality('Movie.2026.2160p.WEB-DL'), '4K')
+        self.assertEqual(source_utils.get_quality('Movie.2026.1080p.BluRay'), '1080p')
+        self.assertEqual(source_utils.get_quality('Movie.2026.720p.HDTV'), '720p')
+        self.assertEqual(source_utils.get_quality('Movie.2026.UnknownRelease'), 'SD')
 
 
 if __name__ == '__main__':
