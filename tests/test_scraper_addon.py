@@ -150,10 +150,12 @@ class TestUmbrellaAndCocoScrapersContract(unittest.TestCase):
         self.assertIn('hianime', with_embeds)
         self.assertIn('anikoto', with_embeds)
 
-        # Explicit specified_folders=['embeds'] works even when passthrough is OFF
+        # Explicit specified_folders=['embeds'] returns default-enabled embeds (animepahe/gogo default false)
         control.set_setting_overrides({'embed.umbrella_direct_passthrough': False})
         only_embeds = dict(fs_sources(specified_folders=['embeds']))
-        self.assertEqual(set(only_embeds.keys()), {'hianime', 'anikoto', 'animepahe', 'gogoanime', 'watchnixtoons2'})
+        self.assertEqual(set(only_embeds.keys()), {'hianime', 'anikoto', 'watchnixtoons2'})
+        all_embeds = dict(fs_sources(specified_folders=['embeds'], ret_all=True))
+        self.assertEqual(set(all_embeds.keys()), {'hianime', 'anikoto', 'animepahe', 'gogoanime', 'watchnixtoons2'})
 
     def test_title_isolation_and_sequel_alias_invariants(self):
         self.assertGreaterEqual(source_utils.score_title_candidate('[SubsPlease] Monster - 01 (1080p).mkv', 'Monster'), 140)
@@ -764,6 +766,30 @@ class TestUmbrellaNonAnimeFilteringPacksAndAnimeSafety(unittest.TestCase):
         self.assertEqual(len(added), 5)
         self.assertTrue(all(not item[3] for item in added))
         self.assertEqual(ended, [(42, True, False)])
+
+    def test_domains_synced_defaults_and_hianime_no_fallback_on_clean_zero(self):
+        self.assertEqual(domains.DEFAULT_DOMAINS['animetosho'], 'https://animetosho.net/')
+        self.assertEqual(domains.DEFAULT_DOMAINS['bitsearch'], 'https://bitsearch.eu')
+        self.assertEqual(domains.DEFAULT_DOMAINS['hianime'], 'https://hianime.fm/')
+        self.assertEqual(domains.DEFAULT_DOMAINS['hianime_mirrors'][0], 'https://hianime.fm/')
+        self.assertEqual(domains.DEFAULT_DOMAINS['animepahe'], 'https://animepahe.pw/')
+        self.assertEqual(domains.DEFAULT_DOMAINS['watchnixtoons2'], 'https://www.wcostream.tv/')
+        self.assertFalse(control.get_bool('provider.animepahe'))
+        self.assertFalse(control.get_bool('provider.gogo'))
+
+        from kanso.sources_kanso.embeds import hianime
+        called = []
+
+        def fake_get(url, headers=None, timeout=8.0):
+            called.append(url)
+            return http.Response(200, text='<html><body>No matches</body></html>')
+
+        with patch.object(http, 'get', side_effect=fake_get), \
+             patch.object(id_bridge, 'malsync_get_title', return_value=None):
+            res = hianime.Sources().scrape({'title': 'Nonexistent Show', 'titles': ['Nonexistent Show'], 'episode': 1})
+        self.assertEqual(res, [])
+        self.assertEqual(len(called), 1)
+        self.assertTrue(called[0].startswith('https://hianime.fm/'))
 
 
 if __name__ == '__main__':

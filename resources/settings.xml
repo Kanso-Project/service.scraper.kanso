@@ -180,7 +180,7 @@
                 </setting>
                 <setting id="provider.animepahe" type="boolean" label="32038" help="32039">
                     <level>1</level>
-                    <default>true</default>
+                    <default>false</default>
                     <control type="toggle"/>
                 </setting>
                 <setting id="provider.animepahealt" type="boolean" label="32040" help="32041" parent="provider.animepahe">
@@ -193,7 +193,7 @@
                 </setting>
                 <setting id="provider.gogo" type="boolean" label="32042" help="32043">
                     <level>1</level>
-                    <default>true</default>
+                    <default>false</default>
                     <control type="toggle"/>
                 </setting>
                 <setting id="provider.gogoalt" type="boolean" label="32044" help="32045" parent="provider.gogo">

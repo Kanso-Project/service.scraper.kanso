@@ -34,15 +34,20 @@ class Sources(EmbedScraperBase):
 
     def _resolve_anime_id(self, mirror, titles, mal_id=None, headers=None):
         candidates = {}
+        had_response = False
         for kw in titles[:4]:
             url = f'{mirror}search?keyword={urllib.parse.quote_plus(kw)}'
             resp = http.get(url, headers=headers, timeout=8.0)
             if not resp or not resp.ok:
                 break
+            had_response = True
             for item in self._parse_search_results(resp.text):
                 candidates.setdefault(item['id'], item['name'])
             if candidates:
                 break
+
+        if titles and not had_response:
+            raise ConnectionError(f'Mirror {mirror} failed to load search page')
 
         zoro_fallback = None
         if not candidates and mal_id is not None:
@@ -80,9 +85,14 @@ class Sources(EmbedScraperBase):
             if domains.is_mirror_failed(mirror):
                 continue
             headers = {'Referer': mirror, 'X-Requested-With': 'XMLHttpRequest'}
-            anime_id = self._resolve_anime_id(mirror, titles, mal_id=mal_id, headers={'Referer': mirror})
-            if not anime_id:
+            try:
+                anime_id = self._resolve_anime_id(mirror, titles, mal_id=mal_id, headers={'Referer': mirror})
+            except ConnectionError:
+                domains.mark_mirror_failure(mirror)
                 continue
+            if not anime_id:
+                # Primary mirror loaded cleanly with 0 catalog matches — do not check fallback mirrors
+                break
 
             ep_resp = http.get(f'{mirror}ajax/v2/episode/list/{anime_id}', headers=headers, timeout=8.0)
             if not ep_resp or not ep_resp.ok:
@@ -96,10 +106,12 @@ class Sources(EmbedScraperBase):
                     ep_id = str(a.get('data-id')).strip()
                     break
             if not ep_id:
-                continue
+                # Mirror loaded episode list cleanly with no matching episode — stop without checking fallbacks
+                break
 
             srv_resp = http.get(f'{mirror}ajax/v2/episode/servers?episodeId={ep_id}', headers=headers, timeout=8.0)
             if not srv_resp or not srv_resp.ok:
+                domains.mark_mirror_failure(mirror)
                 continue
             srv_html = (srv_resp.json(default={}) or {}).get('html') or ''
             srv_soup = BeautifulSoup(srv_html, 'html.parser')
@@ -146,8 +158,8 @@ class Sources(EmbedScraperBase):
                     )
                     if built:
                         out.append(built)
-            if out:
-                break
+            # Primary/active mirror loaded servers cleanly — stop even if 0 streams extracted
+            break
         return out
 
 
