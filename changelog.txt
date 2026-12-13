@@ -1,4 +1,4 @@
-Changelog v1.2.2 (2026-12-12):
+Changelog v1.2.2.piers.1 (2026-12-12):
 - Replaced dead GogoAnime/Anitaku mirrors (gogoanime.me, anitaku.bz, anitaku.pe) with live-verified anitaku.com.ro and upgraded gogoanime.py to parse WordPress Animestream search (?s=, div.bsx), series episode lists (div.eplister), and base64 iframe mirror payloads (megaplays.se, megaup.live, megaplay.buzz) with legacy GogoAnime fallback.
 - Removed broken animepahe-pw.translate.goog proxy fallback from domains.py.
 - Updated AniKoto canonical domain and mirrors from dead anikoto.com to live-verified anikoto.me, anikoto.net, and anikototv.bz.
