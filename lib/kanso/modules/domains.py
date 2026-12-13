@@ -19,11 +19,19 @@ DEFAULT_DOMAINS = {
     'torrentio': 'https://torrentio.strem.fun',
     'bitsearch': 'https://bitsearch.eu',
     'piratebay': 'https://apibay.org',
-    'anikoto': 'https://anikoto.com/',
+    'anikoto': 'https://anikoto.me/',
+    'anikoto_mirrors': [
+        'https://anikoto.me/',
+        'https://anikoto.net/',
+        'https://anikototv.bz/',
+    ],
     'animepahe': 'https://animepahe.pw/',
-    'animepahe_alt': 'https://animepahe-pw.translate.goog/?_x_tr_sl=auto&_x_tr_tl=en&_x_tr_hl=en&_x_tr_pto=wapp',
-    'gogo': 'https://gogoanime.me/',
-    'gogo_alt': 'https://anitaku.bz/',
+    'animepahe_alt': 'https://animepahe.pw/',
+    'gogo': 'https://anitaku.com.ro/',
+    'gogo_alt': 'https://anitaku.com.ro/',
+    'gogo_mirrors': [
+        'https://anitaku.com.ro/',
+    ],
     'hianime': 'https://hianime.fm/',
     'hianime_mirrors': [
         'https://hianime.fm/',
