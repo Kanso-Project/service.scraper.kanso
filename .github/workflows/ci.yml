@@ -1,9 +1,9 @@
 name: CI
 on:
   push:
-    branches: [main, omega, piers]
+    branches: [main]
   pull_request:
-    branches: [main, omega, piers]
+    branches: [main]
 jobs:
   ci:
     uses: Kanso-Project/.github/.github/workflows/reusable-kodi-test.yml@main
