@@ -773,9 +773,30 @@ class TestUmbrellaNonAnimeFilteringPacksAndAnimeSafety(unittest.TestCase):
         self.assertEqual(domains.DEFAULT_DOMAINS['hianime'], 'https://hianime.fm/')
         self.assertEqual(domains.DEFAULT_DOMAINS['hianime_mirrors'][0], 'https://hianime.fm/')
         self.assertEqual(domains.DEFAULT_DOMAINS['animepahe'], 'https://animepahe.pw/')
+        self.assertNotIn('translate.goog', domains.DEFAULT_DOMAINS['animepahe_alt'])
+        self.assertEqual(domains.DEFAULT_DOMAINS['gogo'], 'https://anitaku.com.ro/')
+        self.assertEqual(domains.DEFAULT_DOMAINS['anikoto'], 'https://anikoto.me/')
         self.assertEqual(domains.DEFAULT_DOMAINS['watchnixtoons2'], 'https://www.wcostream.tv/')
         self.assertFalse(control.get_bool('provider.animepahe'))
         self.assertFalse(control.get_bool('provider.gogo'))
+
+        from kanso.sources_kanso.embeds import gogoanime as gogo_mod
+        import base64
+        b64_mp = base64.b64encode(b'<iframe src="https://megaplays.se/stream/mal/61967/11/sub"></iframe>').decode()
+        search_html = '<div class="bsx"><a href="https://anitaku.com.ro/black-clover-season-2/" title="Black Clover Season 2">Black Clover Season 2</a></div>'
+        ep_html = f'<select name="mirror"><option value="{b64_mp}">Ultra Fast Server</option></select>'
+
+        def fake_gogo_get(url, params=None, headers=None, timeout=8.0):
+            if params and 's' in params:
+                return http.Response(200, text=search_html)
+            if 'black-clover-season-2-episode-11' in url:
+                return http.Response(200, text=ep_html)
+            return http.Response(404, text='')
+
+        with patch.object(http, 'get', side_effect=fake_gogo_get):
+            gogo_res = gogo_mod.Sources().scrape({'title': 'Black Clover Season 2', 'titles': ['Black Clover Season 2'], 'episode': 11})
+        self.assertEqual(len(gogo_res), 1)
+        self.assertEqual(gogo_res[0]['url'], 'https://megaplays.se/stream/mal/61967/11/sub')
 
         from kanso.sources_kanso.embeds import hianime
         called = []
