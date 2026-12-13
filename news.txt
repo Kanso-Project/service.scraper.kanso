@@ -1,4 +1,14 @@
 ========================
+[B]KANSO SCRAPERS v1.2.1[/B]
+Domain Sync & Mirror Hardening
+========================
+
+v1.2.1 Highlights:
+  * Synced canonical domains (hianime.fm, bitsearch.eu, animetosho.net)
+  * HiAnime now stops on clean 0-result loads instead of probing fallbacks
+  * Defaulted AnimePahe and GogoAnime to disabled on fresh installs
+
+--------------------------------
 [B]KANSO SCRAPERS v1.2.0[/B]
 SeaDex & TsukiHime Providers
 ========================

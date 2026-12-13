@@ -1,3 +1,8 @@
+Changelog v1.2.1 (2026-12-12):
+- Synced DEFAULT_DOMAINS with plugin.video.kanso canonical domains (hianime.fm primary + updated mirrors, bitsearch.eu, animetosho.net, animepahe.pw, anikoto.com, gogoanime.me, wcostream.tv).
+- Hardened HiAnime embed scraper to only rotate to fallback mirrors when a mirror fails to load (stops immediately without probing fallbacks on clean 0-result page loads).
+- Defaulted provider.animepahe and provider.gogo to false for fresh installs in settings.xml and control defaults.
+
 Changelog v1.2.0 (2026-12-07):
 - Fixed GetDirectory - Error getting plugin://service.scraper.kanso/ when launching Kanso Scrapers from Kodi Program Add-ons by rendering a clean 5-item Program menu with xbmcplugin.endOfDirectory().
 - Added SeaDex (seadex.moe) curated best-release torrent provider (AniList ID native, pure-stdlib, anime-only, pack-capable, SEADEX/BEST badges).

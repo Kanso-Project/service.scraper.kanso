@@ -50,9 +50,9 @@ DEFAULT_SETTINGS = {
         'streamwish,t-cloud,vidcdn,vidhide,vidplay,vidsrc,vidstream,volt,yourupload,zto'
     ),
     'provider.anikoto': 'true',
-    'provider.animepahe': 'true',
+    'provider.animepahe': 'false',
     'provider.animepahealt': 'false',
-    'provider.gogo': 'true',
+    'provider.gogo': 'false',
     'provider.gogoalt': 'false',
     'provider.hianime': 'true',
     'provider.watchnixtoons2': 'true',
