@@ -326,18 +326,54 @@ class TestAllProvidersAndAdapters(unittest.TestCase):
         with tempfile.TemporaryDirectory() as td:
             db_path = os.path.join(td, 'mappings.db')
             conn = sqlite3.connect(db_path)
-            conn.execute('CREATE TABLE mappings (mal_id INTEGER, imdb_id TEXT, thetvdb_id INTEGER)')
-            conn.execute("INSERT INTO mappings VALUES (52991, 'tt22248376', 424536)")
+            conn.execute(
+                'CREATE TABLE anime (mal_id INTEGER PRIMARY KEY, anilist_id INTEGER, anidb_id INTEGER, '
+                'kitsu_id INTEGER, imdb_id TEXT, thetvdb_id INTEGER, themoviedb_id INTEGER)'
+            )
+            conn.execute('CREATE TABLE anime_aliases (mal_id INTEGER, title TEXT)')
+            conn.execute("INSERT INTO anime VALUES (52991, 154587, 17617, 46474, 'tt22248376', 424536, 209867)")
+            conn.execute("INSERT INTO anime VALUES (59978, 182255, 18886, 49240, 'tt22248376', 424536, 209867)")
+            conn.execute("INSERT INTO anime_aliases VALUES (52991, 'Sousou no Frieren')")
             conn.commit()
             conn.close()
 
             id_bridge.set_mappings_db_path(db_path)
+            id_bridge.clear_malsync_cache()
             try:
                 ctx = id_bridge.normalize_coco_data({'tvshowtitle': 'Frieren', 'imdb': 'tt22248376', 'season': '1', 'episode': '1'})
+                # Deterministic ORDER BY mal_id ASC selects primary 52991 first and hydrates IDs + aliases
                 self.assertEqual(ctx['mal_id'], 52991)
                 self.assertEqual(ctx['tvdb_id'], '424536')
+                self.assertEqual(ctx['anilist_id'], 154587)
+                self.assertEqual(ctx['anidb_id'], 17617)
+                self.assertIn('Sousou no Frieren', ctx['aliases'])
+
+                # resolve_anime_ids hits DB cleanly (zero network calls)
+                res_db = id_bridge.resolve_anime_ids(imdb_id='tt22248376')
+                self.assertEqual(res_db['mal_id'], 52991)
+                self.assertEqual(res_db['anilist_id'], 154587)
+                self.assertEqual(res_db['anidb_id'], 17617)
             finally:
                 id_bridge.set_mappings_db_path(None)
+
+        # resolve_anime_ids falls back to AniZip + AniList GraphQL when DB is absent/misses
+        id_bridge.clear_malsync_cache()
+        az_payload = {'mappings': {'mal_id': 58567, 'anidb_id': 18576, 'thetvdb_id': 389597}}
+        al_payload = {'data': {'Media': {'id': 176496}}}
+        with patch.object(id_bridge, '_find_mappings_db', return_value=None), \
+             patch.object(http, 'get', return_value=http.Response(200, text=json.dumps(az_payload))) as m_get, \
+             patch.object(http, 'post', return_value=http.Response(200, text=json.dumps(al_payload))) as m_post:
+            res_api = id_bridge.resolve_anime_ids(imdb_id='tt21209876')
+            self.assertEqual(res_api['mal_id'], 58567)
+            self.assertEqual(res_api['anidb_id'], 18576)
+            self.assertEqual(res_api['anilist_id'], 176496)
+            self.assertEqual(m_get.call_count, 1)
+            self.assertEqual(m_post.call_count, 1)
+            # Second call is served from 24h cache (no extra HTTP)
+            res_cached = id_bridge.resolve_anime_ids(imdb_id='tt21209876')
+            self.assertEqual(res_cached['anilist_id'], 176496)
+            self.assertEqual(m_get.call_count, 1)
+        id_bridge.clear_malsync_cache()
 
 
 class TestCLIHttpServerAndKodiEntrypoints(unittest.TestCase):
