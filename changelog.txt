@@ -1,3 +1,8 @@
+Changelog v1.2.2 (2026-12-12):
+- Replaced dead GogoAnime/Anitaku mirrors (gogoanime.me, anitaku.bz, anitaku.pe) with live-verified anitaku.com.ro and upgraded gogoanime.py to parse WordPress Animestream search (?s=, div.bsx), series episode lists (div.eplister), and base64 iframe mirror payloads (megaplays.se, megaup.live, megaplay.buzz) with legacy GogoAnime fallback.
+- Removed broken animepahe-pw.translate.goog proxy fallback from domains.py.
+- Updated AniKoto canonical domain and mirrors from dead anikoto.com to live-verified anikoto.me, anikoto.net, and anikototv.bz.
+
 Changelog v1.2.1 (2026-12-12):
 - Synced DEFAULT_DOMAINS with plugin.video.kanso canonical domains (hianime.fm primary + updated mirrors, bitsearch.eu, animetosho.net, animepahe.pw, anikoto.com, gogoanime.me, wcostream.tv).
 - Hardened HiAnime embed scraper to only rotate to fallback mirrors when a mirror fails to load (stops immediately without probing fallbacks on clean 0-result page loads).
