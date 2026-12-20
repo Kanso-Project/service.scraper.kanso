@@ -37,6 +37,7 @@ PYTHONPATH=lib python3 -m kanso --help
 - **Zero-`soupsieve` BS4:** **Don't** call `.select()` or `.select_one()`. **Do** use `.find()` and `.find_all()`.
 - **String ID Hygiene:** **Don't** allocate IDs in skin-reserved `#31000–#31999`. **Do** keep module UI strings strictly in `#32000–#32999` (`resources/language/resource.language.en_gb/strings.po`).
 - **Live Domain Verification:** **Don't** add domains or mirrors from homepage HTTP 200 alone. **Do** verify search, episode, embed, and media endpoints live before editing `domains.json`.
+- **Host-Scoped MegaPlay Negative Cache (`C-60`):** **Don't** key `kanso.megaplay.dead` solely by `(mal_id, lang)`. **Do** scope `_series_cache_key()` by normalized lowercase hostname (`host:mal_id:lang`) and ignore legacy 2-part keys so one dead embed host never poisons another.
 - **Git Signing:** Pass `--no-gpg-sign` on `git commit` and `--no-sign` on `git tag` in automated environments without GPG access.
 
 See [README.md](README.md) for CLI and optional HTTP API usage.

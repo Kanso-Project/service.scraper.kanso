@@ -270,12 +270,25 @@ class TestAllProvidersAndAdapters(unittest.TestCase):
         self.assertTrue(items[0]['direct'])
         self.assertTrue(items[0]['local'])
 
-        # MegaPlay dead-series negative cache
+        # MegaPlay dead-series negative cache (strictly host-scoped per host:mal_id:lang)
         extractors.clear_dead_megaplay_cache()
+        self.assertEqual(
+            extractors._series_cache_key('https://WWW.MegaPlay.Buzz:443/stream/mal/60285/1/SUB'),
+            'megaplay.buzz:60285:sub',
+        )
+        self.assertIsNone(extractors._series_cache_key('/stream/mal/60285/1/sub'))
         with patch.object(http, 'get', return_value=http.Response(200, text='<html>no player</html>')) as mock_mp:
             self.assertIsNone(extractors.extract_megaplay_sources('https://megaplay.buzz/stream/mal/60285/1/sub'))
             self.assertIsNone(extractors.extract_megaplay_sources('https://megaplay.buzz/stream/mal/60285/2/sub'))
-        self.assertEqual(mock_mp.call_count, 1)
+            # Different host (zokoanime.video / megaplays.se) must NOT be poisoned by megaplay.buzz
+            self.assertFalse(extractors.is_dead_megaplay_series('https://megaplays.se/stream/mal/60285/1/sub'))
+            self.assertIsNone(extractors.extract_megaplay_sources('https://zokoanime.video/stream/mal/60285/1/sub'))
+        self.assertEqual(mock_mp.call_count, 2)
+        # Legacy un-scoped Window(10000) key ('60285:dub') must be ignored cleanly
+        extractors.clear_dead_megaplay_cache()
+        control.set_prop(extractors._DEAD_SERIES_PROP, json.dumps({'60285:dub': 9999999999.0}))
+        self.assertFalse(extractors.is_dead_megaplay_series('https://megaplay.buzz/stream/mal/60285/1/dub'))
+        extractors.clear_dead_megaplay_cache()
 
         # 2. HiAnime
         hi_search = '<div class="flw-item"><h3 class="film-name"><a class="dynamic-name" href="/bleach-806" title="Bleach">Bleach</a></h3></div>'
