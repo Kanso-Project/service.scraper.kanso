@@ -2,7 +2,7 @@
 """Standalone embed extractors (MegaPlay + kanso_megacloud delegation + HLS/subtitle helpers).
 
 - Domain-agnostic: never hardcodes single-domain filters on embed URLs.
-- Includes 30-minute dead-(mal_id, lang) session negative cache for MegaPlay.
+- Includes 30-minute host-scoped dead-(host, mal_id, lang) session negative cache for MegaPlay.
 - Delegates MegaCloud decryption directly to `kanso_megacloud` (from `service.kanso.megacloud`).
 """
 
@@ -25,10 +25,17 @@ _DEAD_SERIES_PROP = 'kanso.megaplay.dead'
 def _series_cache_key(embed_url):
     if not embed_url:
         return None
-    m = _MEGAPLAY_MAL_RE.search(str(embed_url))
+    raw = str(embed_url).strip()
+    m = _MEGAPLAY_MAL_RE.search(raw)
     if not m:
         return None
-    return f'{m.group(1)}:{m.group(2).lower()}'
+    parsed = urllib.parse.urlparse(raw)
+    host = (parsed.hostname or '').strip().lower()
+    if host.startswith('www.'):
+        host = host[4:]
+    if not host:
+        return None
+    return f'{host}:{m.group(1)}:{m.group(2).lower()}'
 
 
 def _load_dead_series():
@@ -38,7 +45,12 @@ def _load_dead_series():
         parsed = control.safe_json(raw, default={})
         if isinstance(parsed, dict):
             for k, exp in parsed.items():
-                if isinstance(exp, (int, float)) and exp > now:
+                if (
+                    isinstance(k, str)
+                    and k.count(':') >= 2
+                    and isinstance(exp, (int, float))
+                    and exp > now
+                ):
                     _DEAD_SERIES_CACHE[k] = max(float(_DEAD_SERIES_CACHE.get(k, 0.0)), float(exp))
     for k in [k for k, exp in list(_DEAD_SERIES_CACHE.items()) if exp <= now]:
         _DEAD_SERIES_CACHE.pop(k, None)
