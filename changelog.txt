@@ -1,3 +1,8 @@
+Changelog v1.3.0.piers.1 (2026-12-19):
+- Scraper & Icon Consolidation:
+  - Consolidate SeaDex and TsukiHime exclusively into service.scraper.kanso with full episode-matching, NCOP/NCED filtering, and exact per-episode batch sizing (retiring duplicate plugin.video.kanso copies via scraper_bridge)
+  - Deduplicate 33 byte-identical icon PNGs across context.kanso themes (-255.4 KB) with fallback-only _ICON_ALIASES in plugin.video.kanso preserving distinct per-theme icons
+
 Changelog v1.2.5.piers.1 (2026-12-19):
 - MegaPlay Host Cache Isolation:
   - Scope MegaPlay negative-cache keys (kanso.megaplay.dead) by normalized lowercase hostname (host:mal_id:lang) across plugin.video.kanso and service.scraper.kanso

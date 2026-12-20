@@ -28,7 +28,7 @@ PYTHONPATH=lib python3 -m kanso --help
 ## 4. Key Entrypoints & Providers
 
 - Root entrypoints: `scraper_service.py`, `scraper_default.py` (never inside `lib/`).
-- `lib/kanso/sources_kanso/torrents/`: 6 core Torrent providers (`nyaa`, `animetosho`, `nekobt`, `torrentio`, `bitsearch`, `piratebay`) + 2 curated anime release providers (`seadex`, `tsukihime`). *(Legacy bridge copies of SeaDex/TsukiHime in `plugin.video.kanso` are tracked for consolidation in `development.kanso/docs/IDEAS_AND_ROADMAP.md`.)*
+- `lib/kanso/sources_kanso/torrents/`: 6 core Torrent providers (`nyaa`, `animetosho`, `nekobt`, `torrentio`, `bitsearch`, `piratebay`) + 2 authoritative curated anime release providers (`seadex`, `tsukihime`, consumed by `plugin.video.kanso` via `scraper_bridge`).
 - `lib/kanso/sources_kanso/embeds/`: 5 Embed providers (`hianime`, `anikoto`, `animepahe`, `gogoanime`, `watchnixtoons2`).
 
 ## 5. Repository Invariants (Don't / Do)
