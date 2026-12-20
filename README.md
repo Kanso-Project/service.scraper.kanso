@@ -6,7 +6,7 @@ Standalone anime **Torrent** and **Embed** scraper module for the **Kanso-Projec
    - Select **Kanso Scrapers** (`service.scraper.kanso`) under *Settings → Provider Accounts → External Providers*.
    - Exposes `kanso.sources()`, `kanso.pack_sources()`, and `kanso.modules.cfscrape` from `lib/kanso/`.
 2. **[`plugin.video.kanso`](https://github.com/Kanso-Project/plugin.video.kanso):**
-   - Provides 6 core Torrent providers (`nyaa`, `animetosho`, `nekobt`, `torrentio`, `bitsearch`, `piratebay`), 2 curated release providers (`seadex`, `tsukihime`), and 5 Embed providers (`hianime`, `anikoto`, `animepahe`, `gogoanime`, `watchnixtoons2`) with zero circular imports. *(Legacy `plugin.video.kanso` bridge copies of SeaDex & TsukiHime are tracked for full consolidation in [`development.kanso/docs/IDEAS_AND_ROADMAP.md`](https://github.com/Kanso-Project/development.kanso/blob/main/docs/IDEAS_AND_ROADMAP.md).)*
+   - Provides 6 core Torrent providers (`nyaa`, `animetosho`, `nekobt`, `torrentio`, `bitsearch`, `piratebay`), 2 authoritative curated release providers (`seadex`, `tsukihime`, consumed via `pages/scraper_bridge.py`), and 5 Embed providers (`hianime`, `anikoto`, `animepahe`, `gogoanime`, `watchnixtoons2`) with zero circular imports.
 3. **Standalone Python CLI & Optional Local HTTP JSON API:**
    - Bare Python CLI: `PYTHONPATH=lib python3 -m kanso torrents --title "Frieren" --ep 1`
    - Optional local HTTP service (`http.enabled=true` in add-on settings, disabled by default): `GET http://127.0.0.1:5124/health`, `/providers`, `/scrape/torrents`, `/scrape/embeds`.
