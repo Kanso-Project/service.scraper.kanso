@@ -1,3 +1,9 @@
+Changelog v1.2.5.omega.1 (2026-12-19):
+- MegaPlay Host Cache Isolation:
+  - Scope MegaPlay negative-cache keys (kanso.megaplay.dead) by normalized lowercase hostname (host:mal_id:lang) across plugin.video.kanso and service.scraper.kanso
+  - Prevent dead responses on one embed host (zokoanime.video or megaplay.buzz) from poisoning independent hosts (megaplay.buzz or megaplays.se) across Anikoto and HiAnime scrapes
+  - Ignore legacy un-scoped 2-part Window(10000) cache entries on load
+
 Changelog v1.2.4.omega.1 (2026-12-13):
 - Database Audit Fixes & UX Wins:
   - Fix FTS5 search, Music format browse, and MAL placeholder posters
