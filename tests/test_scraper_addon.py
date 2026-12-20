@@ -861,6 +861,106 @@ class TestUmbrellaNonAnimeFilteringPacksAndAnimeSafety(unittest.TestCase):
         self.assertEqual(len(called), 1)
         self.assertTrue(called[0].startswith('https://hianime.fm/'))
 
+    def test_seadex_and_tsukihime_full_parity_features_and_edge_cases(self):
+        from kanso.sources_kanso.torrents import seadex, tsukihime
+        import base64
+
+        hex_best = 'a' * 40
+        b32_other = base64.b32encode(bytes.fromhex('b' * 40)).decode('ascii')
+
+        # SeaDex: skips NCOP/NCED extras in _release_name, computes exact episode_byte_size & pack_episode_count
+        sd_payload = json.dumps({
+            'items': [{
+                'expand': {
+                    'trs': [
+                        {
+                            'infoHash': hex_best,
+                            'releaseGroup': 'SubsPlease',
+                            'isBest': True,
+                            'dualAudio': True,
+                            'files': [
+                                {'name': 'Extras/NCOP 01.mkv', 'length': 120_000_000},
+                                {'name': 'Show/Show - 01 [BD 1080p].mkv', 'length': 1_500_000_000},
+                                {'name': 'Show/Show - 02 [BD 1080p].mkv', 'length': 1_650_000_000},
+                            ],
+                        },
+                        {
+                            'infoHash': b32_other,
+                            'releaseGroup': 'OtherGroup',
+                            'isBest': False,
+                            'dualAudio': False,
+                            'files': [
+                                {'name': 'Show/Show - 09 [720p].mkv', 'length': 400_000_000},
+                            ],
+                        },
+                    ],
+                },
+            }],
+        })
+        sd = seadex.Sources()
+        with patch.object(http, 'get', return_value=http.Response(200, text=sd_payload)):
+            raw = sd.fetch_torrents(154587)
+        self.assertEqual(len(raw), 2)
+        entries_ep2 = sd.format_torrents_for_episode(raw, episodes={2}, is_movie=False)
+        self.assertEqual(len(entries_ep2), 1)
+        self.assertEqual(entries_ep2[0]['hash'], hex_best)
+        self.assertNotIn('NCOP', entries_ep2[0]['name'])
+        self.assertIn('[Dual Audio]', entries_ep2[0]['name'])
+        self.assertIn('[Batch]', entries_ep2[0]['name'])
+        self.assertEqual(entries_ep2[0]['episode_byte_size'], 1_650_000_000)
+        self.assertEqual(entries_ep2[0]['pack_episode_count'], 2)
+        self.assertTrue(entries_ep2[0]['package'])
+
+        # SeaDex negative cases: HTTP 429 and non-JSON return None (distinct from clean [])
+        with patch.object(http, 'get', return_value=http.Response(429, text='Rate limited')), \
+             patch.object(control, 'log') as mock_log:
+            self.assertIsNone(sd.fetch_torrents(154587))
+        self.assertTrue(any('status=429' in str(c.args[0]) for c in mock_log.call_args_list))
+        with patch.object(http, 'get', return_value=http.Response(200, text='<html>not json</html>')):
+            self.assertIsNone(sd.fetch_torrents(154587))
+        with patch.object(http, 'get', return_value=http.Response(200, text='{"items":[]}')):
+            self.assertEqual(sd.fetch_torrents(154587), [])
+        self.assertEqual(seadex.normalize_info_hash('invalid'), '')
+        self.assertEqual(seadex.format_size('bad'), '0 B')
+        self.assertTrue(seadex.Sources.has_episode({'files': [('Movie.mkv', 100)]}, {1}))
+        self.assertFalse(seadex.Sources.has_episode({'files': [('Movie.mkv', 100)]}, {2}))
+
+        # TsukiHime: multi-episode hints (episode + season_episode + absolute_episode) + batch + movie
+        th = tsukihime.Sources()
+        ep_hash = 'c' * 40
+        abs_hash = 'd' * 40
+        batch_hash = 'e' * 40
+        seen_urls = []
+
+        def fake_th(url, params=None, timeout=15.0):
+            seen_urls.append(url)
+            if '/episodes/2' in url:
+                return http.Response(200, text=json.dumps({'total': 1, 'results': [
+                    {'btih': ep_hash, 'name': '[SubsPlease] Show - 02.mkv', 'totalsize': 900_000_000, 'source_date': 200},
+                ]}))
+            if '/episodes/14' in url:
+                return http.Response(200, text=json.dumps({'total': 1, 'results': [
+                    {'btih': abs_hash, 'name': '[SubsPlease] Show - 14.mkv', 'totalsize': 950_000_000, 'source_date': 210},
+                ]}))
+            if '/v1/torrents' in url:
+                return http.Response(200, text=json.dumps({'results': [
+                    {'btih': batch_hash, 'name': '[Judas] Show S01 [Batch]', 'totalsize': 8_000_000_000, 'episode_no': None, 'filecount': 12, 'source_date': 150},
+                    {'btih': 'not-a-hash', 'name': 'Corrupt', 'totalsize': 10},
+                ]}))
+            return http.Response(404, text='')
+
+        with patch.object(http, 'get', side_effect=fake_th):
+            raw_tv = th.fetch_raw_torrents(77, episodes=[2, 14, 2], media_type='tv')
+            entries_tv = th.results_to_entries(raw_tv)
+            raw_mv = th.fetch_raw_torrents(77, media_type='movie')
+        self.assertEqual({e['hash'] for e in entries_tv}, {ep_hash, abs_hash, batch_hash})
+        batch_entry = next(e for e in entries_tv if e['hash'] == batch_hash)
+        self.assertTrue(batch_entry['package'] and batch_entry['is_pack'])
+        self.assertTrue(batch_entry['magnet'].startswith(f'magnet:?xt=urn:btih:{batch_hash}'))
+        self.assertEqual(len(raw_mv), 2)
+        self.assertEqual(tsukihime.normalize_hash('bad'), '')
+        self.assertEqual(tsukihime.format_size(None), '0 B')
+
 
 if __name__ == '__main__':
     unittest.main()
